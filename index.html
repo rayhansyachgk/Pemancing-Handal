@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Pemancing Handal</title>
+<meta name="claude:search" content="Game mancing 3D open world berbahasa Indonesia dengan latar kampung dan kota Jepang. Pemain bikin karakter, mancing di kali, danau, dan laut, jual atau masak ikan, beli joran, baju, kendaraan, dan perahu, ikut lomba mancing, serta berteman dengan warga. Tampilannya kartun 3D cerah dengan musim, cuaca, siang malam. Nama lain: fishing game, simulasi mancing, game santai ala Harvest Moon.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="css/game.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud" hidden></div>
+<div id="touch" hidden></div>
+<div id="pop"></div>
+<div id="menu" hidden></div>
+<div id="panel" hidden></div>
+<div id="dlg" hidden></div>
+<div id="cc" hidden></div>
+<div id="big"></div>
+<div id="toast" aria-live="polite"></div>
+<div id="wipe"><svg viewBox="0 0 1200 1600" preserveAspectRatio="none"><path fill="#ffc32e" d="M0 90Q150 20 300 90T600 90T900 90T1200 90V1600H0Z"/><path fill="#e0391f" d="M0 150Q150 80 300 150T600 150T900 150T1200 150V1600H0Z"/><path fill="#0e5f6d" d="M0 210Q150 140 300 210T600 210T900 210T1200 210V1500Q1050 1570 900 1500T600 1500T300 1500T0 1500Z"/></svg></div>
+<div id="load">
+  <div class="sea"><svg viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0 60Q75 10 150 60T300 60T450 60T600 60T750 60T900 60T1050 60T1200 60V120H0Z"/></svg><i></i></div>
+  <div class="ld"><h1><span>PEMANCING</span><span>HANDAL</span></h1><div class="ln"><b></b></div><p id="ldt">Nyiapin joran</p><p id="ldp">0%</p></div>
+</div>
+<noscript>Game ini butuh JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

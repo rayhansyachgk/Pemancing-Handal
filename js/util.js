@@ -1,6 +1,10 @@
 // Alat bantu: acak ber-seed, noise, penyusun geometri dengan warna per-vertex.
 import * as THREE from 'three';
 
+// Kabut dicampur sebelum tone mapping supaya warnanya menyatu dengan langit.
+THREE.ShaderChunk.opaque_fragment += '\n#ifdef USE_FOG\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vFogDepth)*.96);\n#endif\n';
+THREE.ShaderChunk.fog_fragment = '';
+
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -85,7 +89,7 @@ export class GB {
     for (const s of [1, -1]) { this.grid(side(s, T), color, { mat: 4 }); const u = side(s, 0).map(r => r.slice().reverse()); this.grid(u, o.under || '#6b4a33', { mat: 1 }); }
     for (const s of [1, -1]) {
       if (hip) { const rows = []; for (let i = 0; i <= seg; i++) { const t = i / seg, r = []; for (let j = 0; j <= 4; j++) { const u = j / 4 * 2 - 1; r.push([x + s * (W - hip * t * W), y + h * Math.pow(t, 1.25) + curve * Math.pow(Math.abs(u), 3) * (1 - t) + T, z + u * D * (1 - t) * -s]); } rows.push(r); } this.grid(rows, color, { mat: 4 }); }
-      else { const pts = [[x + s * (W - ov), y, z - d / 2], [x + s * (W - ov), y + h * .92, z], [x + s * (W - ov), y, z + d / 2]]; this.poly(s > 0 ? pts : pts.reverse(), o.wall || '#efe6d3', { mat: 5 });
+      else { const X = x + s * (W - ov), up = []; for (let i = -8; i <= 8; i++) { const zz = i / 8 * d / 2, t = 1 - Math.abs(zz) / D; up.push([X, y + h * Math.pow(t, 1.25) + .06, z + zz]); } for (let i = 0; i < 16; i++) { const A = up[i], C = up[i + 1], q = [[X, y, A[2]], A, C, [X, y, C[2]]]; this.poly(s > 0 ? q : q.reverse(), o.wall || '#efe6d3', { mat: 5 }); }
         for (const q of [1, -1]) this.rod([x + s * W, y + .08 + curve, z + q * D], [x + s * W, y + h + .08, z], .09, .09, o.trim || '#5a3d2a'); }
     }
     this.cyl(x, y + h + T, z, .16, .16, W * 2 * (1 - hip) + .3, o.ridge || color, { c: 1, rz: Math.PI / 2, seg: 8, mat: 4 });
