@@ -1,5 +1,6 @@
 // Alat bantu: acak ber-seed, noise, penyusun geometri dengan warna per-vertex.
 import * as THREE from 'three';
+import { uTx, TXGLSL } from './tekstur.js';
 
 // Kabut dicampur sebelum tone mapping supaya warnanya menyatu dengan langit.
 THREE.ShaderChunk.opaque_fragment += '\n#ifdef USE_FOG\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vFogDepth)*.96);\n#endif\n';
@@ -156,30 +157,35 @@ export class GB {
 // Uniform bersama untuk seluruh dunia
 export const U = { time: { value: 0 }, night: { value: 0 }, snow: { value: 0 }, wet: { value: 0 }, wind: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) }, player: { value: new THREE.Vector3() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, detail: { value: 1 } };
 
-// Material permukaan bertekstur prosedural: kayu berserat, batu, kain tenun, genteng, tembok.
-const TEXGLSL = `
-float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
-float surf(vec3 p,vec3 n,float m){vec3 a=abs(n);vec2 q=a.y>a.x&&a.y>a.z?p.xz:(a.x>a.z?p.zy:p.xy);
- if(m<.5||m>6.5)return 1.;
- if(m<1.5){float pl=floor(q.x*2.6);float g=vn(vec2(q.x*13.,q.y*1.1+pl*7.));float f=fract(q.x*2.6);float s=smoothstep(.0,.09,f)*smoothstep(1.,.91,f);return (.86+.24*g)*(.7+.3*s)*(1.+.1*smoothstep(.12,.2,f)*smoothstep(.3,.2,f))*(.92+.16*h21(vec2(pl,3.)));}
- if(m<2.5){vec2 c=q*vec2(1.6,2.4);c.x+=.5*mod(floor(c.y),2.);vec2 f=fract(c);float e=smoothstep(0.,.1,f.x)*smoothstep(1.,.9,f.x)*smoothstep(0.,.13,f.y)*smoothstep(1.,.87,f.y);return (.66+.34*e)*(.82+.3*vn(q*9.))*(.88+.24*h21(floor(c)));}
- if(m<3.5){vec2 w=sin(q*420.);return .95+.05*w.x*w.y*clamp(1.-fwidth(q.x+q.y)*260.,0.,1.)+.06*(vn(q*22.)-.5);}
- if(m<4.5){float r=fract(p.y*2.6);float s=.5+.5*sin(q.x*9.);return (.62+.42*smoothstep(0.,.4,r))*(.72+.36*s)*(.94+.12*vn(q*2.));}
- return (.9+.16*vn(q*2.5)*vn(q*14.+3.)+.04*vn(q*40.))*(1.+.24*(1.-abs(n.y)));
+// Material permukaan bertekstur timbul. Nomor bahan: 1 kayu, 2 batu, 3 kain, 4 genteng, 5 tembok, 7 kaca, 8 aspal, 9 ubin, 10 kulit kayu.
+// Pecahan nomor bahan menyimpan arah hadap bangunan supaya papan dan genteng ikut miring bersama bangunannya.
+const TEXGLSL = TXGLSL + `
+float surf(vec3 p,vec3 n,float mm,inout vec3 c,float wet){float m=floor(mm+.5);if(m>6.5&&m<7.5)return 1.;
+ float w=max(fract(mm+.5)-.5,0.)*3.6,cw=cos(w),sw=sin(w);vec3 P=vec3(cw*p.x-sw*p.z,p.y,sw*p.x+cw*p.z),M=vec3(cw*n.x-sw*n.z,n.y,sw*n.x+cw*n.z),a=abs(M),T,B;vec2 q;
+ if(a.y>a.x&&a.y>a.z){q=P.xz;T=vec3(1,0,0);B=vec3(0,0,1);}else if(a.x>a.z){q=P.zy;T=vec3(0,0,1);B=vec3(0,1,0);}else{q=P.xy;T=vec3(1,0,0);B=vec3(0,1,0);}
+ vec2 uv=q*.31;float l=0.,k=0.,f=1.;
+ if(m<.5);else if(m<1.5){uv=q*vec2(.65,.4);l=1.;k=.85;}else if(m<2.5){uv=q*vec2(.4,.6);l=2.;k=1.1;}else if(m<3.5){uv=q*3.6;l=3.;k=.5;}
+ else if(m<4.5){if(a.z>a.x){q=vec2(P.x,P.y);T=vec3(1,0,0);B=normalize(vec3(0,a.z,a.y*-sign(M.z))+1e-5);}else{q=vec2(P.z,P.y);T=vec3(0,0,1);B=normalize(vec3(a.y*-sign(M.x),a.x,0)+1e-5);}uv=q*vec2(.358,.65);l=4.;k=1.15;}
+ else if(m<5.5){uv=q*.45;l=5.;k=.9;f=1.+.2*(1.-a.y);}else if(m<8.5){uv=q*.5;l=8.;k=.8;}else if(m<9.5){uv=q*.62;l=9.;k=1.;}else{uv=q*.6;l=10.;k=1.;}
+ vec4 t=tx(uv,l);if(l<.5)return .97+.06*t.r;
+ vec3 g=T*(t.r-.502)+B*(t.g-.502);g=vec3(cw*g.x+sw*g.z,g.y,cw*g.z-sw*g.x);gN=g*2.*k;gGl=t.a;
+ if(l==1.)c=mix(c,vec3(dot(c,vec3(.33))),t.a*.4);else if(l==2.||l==9.)c=mix(c,c*vec3(.62,.86,.42),t.a*(l==2.?.75:.35));else if(l==4.)c=mix(c,c*.7+vec3(.05,.06,.03),t.a*.45);else if(l==5.)c*=1.-vec3(.05,.08,.13)*t.a;else if(l==8.){c*=1.-.16*t.a;}
+ return t.b*2.*f;
 }`;
 export function surfaceMat(o = {}) {
   const skinned = o.skin, m = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: o.shine || 34, specular: '#ffffff', side: o.two ? THREE.DoubleSide : THREE.FrontSide });
   m.onBeforeCompile = s => {
-    s.uniforms.uSnow = U.snow; s.uniforms.uWet = U.wet; s.uniforms.uNight = U.night;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aMat;varying float vM;varying vec3 vP;varying vec3 vNw;varying vec3 vV;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aMat;' + (skinned ? 'vP=position;vNw=normal;' : 'vP=(modelMatrix*vec4(position,1.)).xyz;vNw=normalize(mat3(modelMatrix)*normal);'))
+    s.uniforms.uTx = uTx; s.uniforms.uSnow = U.snow; s.uniforms.uWet = U.wet; s.uniforms.uNight = U.night;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aMat;varying float vM;varying vec3 vP;varying vec3 vNw;varying vec3 vL;varying vec3 vNl;varying vec3 vV;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aMat;vL=position;vNl=normal;' + (skinned ? 'vP=position;vNw=normal;' : 'vP=(modelMatrix*vec4(position,1.)).xyz;vNw=normalize(mat3(modelMatrix)*normal);'))
       .replace('#include <project_vertex>', '#include <project_vertex>\nvV=-mvPosition.xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vM;varying vec3 vP;varying vec3 vNw;varying vec3 vV;uniform float uSnow;uniform float uWet;uniform float uNight;\n' + TEXGLSL)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vM;varying vec3 vP;varying vec3 vNw;varying vec3 vL;varying vec3 vNl;varying vec3 vV;uniform float uSnow;uniform float uWet;uniform float uNight;uniform mat3 normalMatrix;\n' + TEXGLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
- diffuseColor.rgb*=surf(vP,vNw,floor(vM+.5));` + (o.snow === false || skinned ? '' : ` diffuseColor.rgb*=1.-.22*uWet*step(.4,vNw.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.96),uSnow*smoothstep(.45,.75,vNw.y+.12*vn(vP.xz*2.)));`))
-      .replace('#include <specularmap_fragment>', `float sm=floor(vM+.5);float specularStrength=sm<.5?.2:sm<1.5?.09:sm<2.5?.05:sm<3.5?.03:sm<4.5?.1:sm>6.5?.75:.03;specularStrength*=1.+2.*uWet;`)
-      .replace('#include <opaque_fragment>', `float rim=pow(1.-clamp(dot(normalize(vV),normalize(vNormal)),0.,1.),3.);${skinned ? '' : 'if(vM>6.5){vec3 rf=reflect(normalize(vP-cameraPosition),normalize(vNw));float sk=smoothstep(-.05,.9,rf.y);outgoingLight+=(vec3(.5,.62,.75)*sk+.25*smoothstep(.62,.7,rf.y))*(.12+.5*rim)*(1.-.8*uNight);}'}outgoingLight+=diffuseColor.rgb*rim*${skinned ? '.55' : '.2'}*(1.-.6*uNight);\n#include <opaque_fragment>`);
+ {vec3 sc=diffuseColor.rgb;float sa=surf(vL,vNl,vM,sc,uWet);diffuseColor.rgb=sc*sa;}` + (o.snow === false || skinned ? '' : ` diffuseColor.rgb*=1.-.22*uWet*step(.4,vNw.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.96),uSnow*smoothstep(.45,.75,vNw.y+.12*tx(vP.xz*.2,0.).r));`))
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+${skinned ? '' : 'normal=normalize(normal+normalMatrix*gN);'}`)
+      .replace('#include <specularmap_fragment>', `float sm=floor(vM+.5);float specularStrength=sm<.5?.2:sm<1.5?.09:sm<2.5?.05:sm<3.5?.03:sm<4.5?.14:sm<5.5?.03:sm<7.5?.75:.05;specularStrength*=1.+uWet*(sm>7.5?3.+9.*gGl:2.);`)
+      .replace('#include <opaque_fragment>', `float rim=pow(1.-clamp(dot(normalize(vV),normalize(vNormal)),0.,1.),3.);${skinned ? '' : 'if(vM>6.5&&vM<7.5){vec3 rf=reflect(normalize(vP-cameraPosition),normalize(vNw));float sk=smoothstep(-.05,.9,rf.y);outgoingLight+=(vec3(.5,.62,.75)*sk+.25*smoothstep(.62,.7,rf.y))*(.12+.5*rim)*(1.-.8*uNight);}'}outgoingLight+=diffuseColor.rgb*rim*${skinned ? '.55' : '.2'}*(1.-.6*uNight);\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'surf' + (skinned ? 1 : 0) + (o.snow === false ? 1 : 0);
   return m;
