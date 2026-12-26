@@ -4,10 +4,11 @@ mix = lambda C, c, k: C * (1 - k[:, None]) + rgb(c)[None] * k[:, None]
 KULIT = '#f7b795'
 
 def tahap_kepala(t='m', h=.0032):
-    o, W = kepala(t, h); sk = rgb(KULIT); C = sk[None] * np.ones((len(W['rona']), 1)); C = mix(C, '#f0553f', W['rona'] * .5); C = mix(C, '#c0453a', W['bibir'] * .7); C = mix(C, '#dd8f74', W['lipat'] * .35); C = mix(C, '#4a0f14', W['rongga']); warna(o, C); bahan(o, 'Kulit', .5, sss=.12); return len(o.data.vertices)
+    o, W = kepala(t, h); return o, W
 def tahap_muka(t='m'):
-    g = gigi(t); warna(g, '#fffaf0'); bahan(g, 'Gigi', .2); l = lidah(t); warna(l, '#e0606a'); bahan(l, 'Lidah', .35)
-    for s in (1, -1): mata(s); kilau(s); k, _ = kelopak(s, t); warna(k, rgb(KULIT) * .93); bahan(k, 'Kulit', .5, sss=.12); alis(s, t)
+    g, l = gigi(t), lidah(t); catat(g, 'gigi', 1, 0, 10); catat(l, 'lidah', 1, 0, 10); L = [(g, 'mulut'), (l, 'mulut')]
+    for s in (1, -1): k, b = kelopak(s, t); catat(k, 'kulit', .93, 0, 6); L += [(mata(s), 'kepala'), (kilau(s), 'kepala'), (k, 'mata'), (b, 'mata'), (alis(s, t), 'alis')]
+    return L
 def tahap_rambut(h=.0036, seed=5):
     r = Rambut(seed, h).dasar(.014); J = lambda k: r.R.uniform(-k, k)
     for i in range(9): r.lok(104 + i * 19 + J(4), 20, 108 + i * 19 + J(12), -36 - 8 * math.sin(i / 8 * math.pi) + J(5), .016, .022, .038, .022)
@@ -20,4 +21,4 @@ def tahap_rambut(h=.0036, seed=5):
     for s in (1, -1):
         for i, (e, j) in enumerate(((-8, .012), (0, .034), (4, .05))): r.lok(s * (62 + i * 12), 40, s * (67 + i * 16) + J(4), e + J(4), .02 + i * .008, j, .025 + i * .005, .019)
     r.lok(160, 100, 40, 78, .06, .12, .036, .026, naik=.05); r.lok(200, 96, -60, 70, .06, .13, .034, .026, naik=.06); r.lok(180, 90, 200, 62, .06, .11, .036, .026, naik=.05)
-    return len(r.jadi(c='#3c2015').data.vertices)
+    return [(r.jadi(), 'kepala')]

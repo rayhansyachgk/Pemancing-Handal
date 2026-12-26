@@ -48,8 +48,6 @@ class Kisi:
 def buat(nama, p, f, halus=0):
     """p dalam koordinat game"""
     m = bpy.data.meshes.new(nama); q = np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1); m.from_pydata(q.tolist(), [], np.asarray(f).tolist() if not isinstance(f, list) else f); m.update()
-    lama = bpy.data.objects.get(nama)
-    if lama: bpy.data.objects.remove(lama, do_unlink=True)
     o = bpy.data.objects.new(nama, m); o.data.name = nama; bpy.context.scene.collection.objects.link(o)
     # arah muka keluar
     c = q.mean(0); T = np.array([x[:3] for x in (f if isinstance(f, list) else f.tolist())]); A, B, D = q[T[:, 0]] - c, q[T[:, 1]] - c, q[T[:, 2]] - c; vol = (A * np.cross(B, D)).sum()
@@ -93,3 +91,11 @@ def studio(res=700, samples=24):
     s.camera = c; return c
 def foto(path, dari=(0, -4, .9), ke=(0, 0, .7), lensa=85, res=(700, 700)):
     s = bpy.context.scene; c = s.camera; c.data.lens = lensa; c.location = dari; c.rotation_euler = (Vector(ke) - Vector(dari)).to_track_quat('-Z', 'Y').to_euler(); s.render.resolution_x, s.render.resolution_y = res; s.render.filepath = path; bpy.ops.render.render(write_still=True)
+
+PERAN = dict(kulit=0, bibir=1, rongga=2, gigi=3, lidah=4, rambut=5, alis=6, baju=7, celana=8, karet=9, sepatu=10, bingkai=11, sklera=12, pupil=13, kilau=14, topi=15, aksen=16, celemek=17, putih=18, logam=19, emas=20, gelap=21, lidahsepatu=22)
+PALET = dict(kulit=('#f7b795', '#f0553f'), bibir=('#f7b795', '#b8402f'), rongga=('#4a0f14',) * 2, gigi=('#fffaf0',) * 2, lidah=('#e0606a',) * 2, rambut=('#3c2015', '#3c2015'), alis=('#2a1810',) * 2, baju=('#1d3260', '#f2f4f6'), celana=('#232d42', '#8fa3bf'), karet=('#fbf7ee', '#d8452a'), sepatu=('#e8542e', '#2a7f9e'), bingkai=('#1c1a20',) * 2, sklera=('#fbf8f3', '#6b3a1c'), pupil=('#0b0706',) * 2, kilau=('#ffffff',) * 2, topi=('#d8301e', '#ffffff'), aksen=('#c8321e',) * 2, celemek=('#e8e2d0',) * 2, putih=('#f4f6f8',) * 2, logam=('#c8ced6',) * 2, emas=('#e8b93a',) * 2, gelap=('#22242c',) * 2, lidahsepatu=('#f4b13a',) * 2)
+def catat(o, peran, terang=1., campur=0., mat=3):
+    """simpan peran warna, terang, dan campuran per titik; game yang ngewarnain ulang sesuai orangnya"""
+    n = len(o.data.vertices); R = np.full(n, PERAN[peran] if isinstance(peran, str) else 0, float) if not isinstance(peran, np.ndarray) else peran.astype(float); T = np.ones(n) * terang; C = np.ones(n) * campur
+    a = o.data.color_attributes.get('Peran') or o.data.color_attributes.new('Peran', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.stack([R, T, C, np.full(n, mat, float)], 1).ravel())
+    N = list(PERAN); A = np.array([rgb(PALET[k][0]) for k in N]); B = np.array([rgb(PALET[k][1]) for k in N]); r = R.astype(int); warna(o, (A[r] * (1 - C[:, None]) + B[r] * C[:, None]) * T[:, None]); K = {6: ('Kulit', .5, .12), 7: ('Rambut', .5, 0), 8: ('Mata', .12, 0), 11: ('Keras', .35, 0), 12: ('Denim', .85, 0)}.get(mat, ('Kain', .85, 0)); bahan(o, K[0], K[1], sss=K[2], coat=1 if mat == 8 else 0); return o
