@@ -24,10 +24,10 @@ export function palet(L, top, bot, shoe) {
 }
 // tambahin satu bagian ke pembangun g. ubah(p, tanda) menggeser titik, bobot(x, y, z, tanda, w) balikin tulang
 export function pasang(g, nama, hi, pal, ubah, bobot, warna) {
-  const q = bagian(nama, hi), off = g.p.length / 3, v = [0, 0, 0], c = new THREE.Color();
+  const q = bagian(nama, hi), off = g.p.length / 3, muka = nama.startsWith('kepala_') || nama === 'lain_janggut', F = g.muka ||= [], v = [0, 0, 0], c = new THREE.Color();
   for (let i = 0; i < q.n; i++) {
     const j = i * 3, x = v[0] = q.p[j], y = v[1] = q.p[j + 1], z = v[2] = q.p[j + 2], t = q.g[i], pr = pal[q.r[i]], s = q.sh[i] / 127; ubah(v, t, x, y, z); g.p.push(v[0], v[1], v[2]); g.n.push(q.nn[j], q.nn[j + 1], q.nn[j + 2]);
-    c.copy(pr[0]).lerp(pr[1], q.mx[i] / 255); if (warna) warna(c, x, y, z, q.r[i]); g.c.push(c.r * s, c.g * s, c.b * s); g.t.push(q.m[i]); const w = bobot(x, y, z, t, q.w[i] / 255); g.si.push(w[0], w[2] || 0, w[4] || 0, w[6] || 0); g.sw.push(w[1], w[3] || 0, w[5] || 0, w[7] || 0);
+    c.copy(pr[0]).lerp(pr[1], q.mx[i] / 255); if (warna) warna(c, x, y, z, q.r[i]); g.c.push(c.r * s, c.g * s, c.b * s); g.t.push(q.m[i]); if (muka) { const k = PERAN[q.r[i]]; F[off + i] = t === 7 ? 2 : t === 5 ? 3 : t === 6 ? 5 : k === 'sklera' || k === 'pupil' ? 4 : k === 'kilau' ? 0 : 1; } const w = bobot(x, y, z, t, q.w[i] / 255); g.si.push(w[0], w[2] || 0, w[4] || 0, w[6] || 0); g.sw.push(w[1], w[3] || 0, w[5] || 0, w[7] || 0);
   }
   for (let i = 0; i < q.ix.length; i++) g.i.push(q.ix[i] + off);
 }

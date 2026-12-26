@@ -5,16 +5,16 @@ import { G, Save } from './core.js';
 
 // pengurangan tiap tingkat, dipakai di atas pilihan kualitas pemain
 export const TINGKAT = [
-  { pr: 1, sh: 2 }, { pr: .88, sh: 3 }, { pr: .78, sh: 3, near: .75, refl: 0 }, { pr: .7, sh: 3, near: .7, grass: .55, view: .85, refl: 0 }, { pr: .64, sh: 4, near: .6, grass: .35, view: .72, refl: 0 }, { pr: .58, near: .6, grass: 0, view: .62, refl: 0, mati: 1 },
+  { pr: 1, sh: 1 }, { pr: .88, sh: 1 }, { pr: .78, sh: 2, near: .75, refl: 0 }, { pr: .7, sh: 2, near: .7, grass: .55, view: .85, refl: 0 }, { pr: .64, sh: 2, near: .6, grass: .35, view: .72, refl: 0 }, { pr: .58, near: .6, grass: 0, view: .62, refl: 0, mati: 1 },
 ];
 export class Laju {
   constructor(ubah) { this.ubah = ubah; this.ring = []; this.per = 16.7; this.last = 0; this.lastR = 0; this.raw = []; this.tw = 0; this.jeda = 4; this.buruk = this.bagus = 0; this.gagal = {}; const s = G.set.laju || {}; this.mode = s.m === 30 ? 30 : 60; this.lv = clamp(s.l | 0, 0, TINGKAT.length - 1); }
-  get q() { return G.set.auto ? TINGKAT[this.lv] : { pr: 1, sh: G.touch ? 2 : 1 }; }
+  get q() { return G.set.auto ? TINGKAT[this.lv] : { pr: 1, sh: 1 }; }
   get target() { const c = G.set.cap; return c === 1 ? 30 : c === 2 ? 60 : this.mode; }
   tunda(s = 4) { this.jeda = Math.max(this.jeda, s); this.raw.length = 0; this.tw = 0; }
   // balikin lama langkah dalam detik, atau 0 kalau gambar ini dilewat
   tik(t) {
-    const d = t - this.last; this.last = t; if (d > 2 && d < 60) { this.ring.push(d); if (this.ring.length > 90) { const s = [...this.ring].sort((a, b) => a - b); this.per = clamp(Math.min(this.per, s[12]), 6.5, 16.8); this.ring.length = 0; } }
+    const d = t - this.last; this.last = t; if (d > 2 && d < 60) { this.ring.push(d); if (this.ring.length > 90) { const s = [...this.ring].sort((a, b) => a - b); const m = s[45]; if (s[72] - s[18] < m * .35) this.per = clamp(m, 4, 16.8); else this.per = clamp(Math.min(this.per, s[24]), 4, 16.8); this.ring.length = 0; } }
     const k = Math.max(1, Math.round(1000 / this.target / this.per)), iv = k * this.per; let r = t - this.lastR; if (r < iv - this.per * .4) return 0; this.lastR = t; if (r > 250) { this.tunda(1); r = iv; } this.catat(r, iv); const n = Math.max(1, Math.round(r / this.per)); return Math.min(66, Math.abs(r - n * this.per) < this.per * .4 ? n * this.per : r) / 1000;
   }
   catat(r, iv) {

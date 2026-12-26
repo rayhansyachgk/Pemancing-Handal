@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { U } from './util.js';
 import { G } from './core.js';
+import { MUKA_PARS, MUKA_NORMAL, MUKA_MAIN } from './muka.js';
 
 const X0 = -.46, SX = .92, Y0 = .25, SY = .75; // daerah baju yang digambar, dalam meter
 const GLSL = `
@@ -11,7 +12,7 @@ function make(tex) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: 0 });
   m.onBeforeCompile = s => {
     s.uniforms.tCloth = { value: tex }; s.uniforms.uNight = U.night;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aMat;attribute vec3 aP0;varying float vM;varying vec3 vP;varying vec3 vN0;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aMat;vP=aP0;vN0=normal;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aMat;attribute vec3 aP0;varying float vM;varying vec3 vP;varying vec3 vN0;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aMat;vP=aP0;vN0=normal;' + MUKA_MAIN).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + MUKA_NORMAL).replace('#include <skinning_pars_vertex>', '#include <skinning_pars_vertex>\n' + MUKA_PARS);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vM;varying vec3 vP;varying vec3 vN0;uniform sampler2D tCloth;uniform float uNight;float gM;float gR;' + GLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
  gM=floor(vM+.5);gR=.62;vec2 cq=abs(vN0.z)>abs(vN0.x)?vP.xy:vP.zy;

@@ -28,6 +28,7 @@ import { Laju, bayanganHemat } from './laju.js';
 import { Pet } from './models.js';
 import { MUSEUM, aksiMuseum, stempel } from './museum.js';
 import { muatTekstur } from './tekstur.js';
+import { rasaTeks } from './muka.js';
 
 const TEST = location.hash.includes('uji'), wait = ms => new Promise(r => setTimeout(r, ms));
 G.touch = matchMedia('(pointer:coarse)').matches && navigator.maxTouchPoints > 0; document.body.classList.toggle('tc', G.touch);
@@ -63,7 +64,8 @@ function menuCine() { const { s, f, r, y } = menuC, t = U.time.value * .1, por =
 // kamera pindah ke wajah yang lagi ngomong
 function talkCam() {
   const c = G.cine; if (c && !c.talk) return; const D = ui.dl; if (!D || ui.pn || P.mode !== 'foot' || G.contest) { if (c) G.cine = null; return; }
-  const me = D.lines[D.i][0] === G.S.name; let n = null, best = 7; for (const k in life.people) { const q = life.people[k]; if (!q.on) continue; const d = dist2(q.pos.x, q.pos.z, P.pos.x, P.pos.z), hit = me ? c?.talk === k : q.d.n === D.lines[D.i][0]; if (hit && d < best) { best = d; n = k; } }
+  const me = D.lines[D.i][0] === G.S.name; const brs = D.lines[D.i], baru = brs !== G.brs; let n = null, best = 7; for (const k in life.people) { const q = life.people[k]; if (!q.on) continue; const d = dist2(q.pos.x, q.pos.z, P.pos.x, P.pos.z), hit = me ? c?.talk === k : q.d.n === D.lines[D.i][0]; if (hit && d < best) { best = d; n = k; } }
+  if (baru) { G.brs = brs; const L = me ? P.char : n && life.people[n].char, D2 = me ? n && life.people[n].char : P.char, e = rasaTeks(brs[1]); L?.mimik(e, 9); L?.ngomong(.4 + brs[1].length * .05); D2?.mimik(e === 'ketawa' || e === 'sumringah' ? 'senyum' : e === 'marah' ? 'kaget' : e === 'sedih' ? 'sedih' : 'fokus', 9); }
   if (!n) { if (c && !me) G.cine = null; return; } const key = n + me; if (c?.key === key) return; const A = life.people[n].pos, B = P.pos, T = me ? B : A, O = me ? A : B, l = Math.max(.4, dist2(A.x, A.z, B.x, B.z)), dx = (O.x - T.x) / l, dz = (O.z - T.z) / l, h = (life.people[n].char.scale || 1.1) * (me ? 0 : .92) + (me ? P.char.top * .72 : 0);
   G.cine = { talk: n, key, p: new THREE.Vector3(T.x + dx * 1.9 + dz * .85, T.y + h + .32, T.z + dz * 1.9 - dx * .85), l: new THREE.Vector3(T.x, T.y + h - .28, T.z), fov: 42, k: 7 };
 }

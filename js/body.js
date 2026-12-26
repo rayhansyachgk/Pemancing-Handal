@@ -72,14 +72,14 @@ export function charGeo(L, hi = true) {
     }
     const a = lengan(x, y, z), b = y < .5 && a < .5 ? ujung(x, y, smooth(.51, .36, y) * .8) : bodyW(y); if (a < .015) return b; const q = armW(armT(x, y, SW0), x); if (a > .985) return q; return [b[0], b[1] * (1 - a), q[0], q[1] * a, ...(b[2] !== undefined && b[3] > .02 ? [b[2], b[3] * (1 - a)] : q[2] !== undefined ? [q[2], q[3] * a] : [])];
   };
-  const put = (n, u = ubah, c) => pasang(g, n, hi, pal, u, bobot, c), kul = PERAN.indexOf('kulit'), stub = col(L.hc || '#3a2a20').lerp(col('#5a5048'), .4);
+  const put = (n, u = ubah, c) => pasang(g, n, hi || n.startsWith('kepala_'), pal, u, bobot, c), kul = PERAN.indexOf('kulit'), stub = col(L.hc || '#3a2a20').lerp(col('#5a5048'), .4);
   put('kepala_' + kep, ubah, L.stub ? (c, x, y, z, r) => { if (r === kul) c.lerp(stub, .3 * smooth(-.068, -.11, y - Math.abs(x) * .22) * smooth(-.03, .06, z)); } : null);
   const st = L.hair || 'pendek', tutup = hat.kind && !['band', 'phones'].includes(hat.kind);
   if (adaBagian('rambut_' + st)) put('rambut_' + st, tutup ? (v, t, x, y, z) => { if (t !== T.ekor && y > .015) { const h = Math.max(0, y - .055), q = Math.hypot(x / .194, h / .146, (z + .004) / .199); if (q > .985) { const k = lerp(1, .985 / q, smooth(.015, .055, y)); v[0] = x * k; v[2] = z * k; if (h > 0) v[1] = .055 + h * k; } } v[1] += HC; } : ubah);
   if (L.beard) put('lain_janggut'); if (L.glasses) put('lain_kacamata'); hatGeo(g, L, hat, hi);
   put('lain_leher'); put('atasan_' + (adaBagian('atasan_' + K) ? K : 'tee')); if (!PANJANG.includes(K)) put('lain_lengan'); put('lain_tangan'); put('bawahan_' + bk); if (['short', 'skirt', 'long'].includes(bk)) put('lain_kaki'); if (L.apron) put('lain_celemek');
   put('sepatu_' + (L.shoes === 'geta' ? 'geta' : shoe.open ? 'sandal' : shoe.tall ? 'boots' : 'sneaker'));
-  return bentuk(g.build(), L);
+  const geo = g.build(), aF = new Float32Array(geo.attributes.position.count); for (const i in g.muka) aF[i] = g.muka[i]; geo.setAttribute('aF', new THREE.BufferAttribute(aF, 1)); return bentuk(geo, L);
 }
 // ubah proporsi: kaki, badan, lengan, dan bahu dipanjangin sendiri-sendiri. aP0 nyimpen posisi asli buat motif kain
 export const naik = (y, bd) => { const a = .1, h = D.HY, s = SY; return y < a ? y : y < h ? a + (y - a) * bd.leg : a + (h - a) * bd.leg + (Math.min(y, s) - h) * bd.tor + Math.max(0, y - s); };
