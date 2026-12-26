@@ -137,9 +137,10 @@ export class World {
   addCirc(x, z, r, h = 6) { const y0 = this.hAt(x, z) - 1; this.put(this.col, { x, z, r, y0, y1: y0 + h + 1 }, r); }
   ground(x, z, y = 1e9) {
     if (this.room) return this.room.y;
-    let h = this.hAt(x, z); const a = this.plat.get(this.key(x, z));
+    let h = this.hAt(x, z); if (this.lt0) { const i = Math.round((x - X0) * 2), j = Math.round((z - Z0) * 2); if (i >= 0 && j >= 0 && i < 3200 && j < 3200) h += this.lt0[j * 3200 + i] / 200; } const a = this.plat.get(this.key(x, z));
     if (a) for (const p of a) { const dx = x - p.x, dz = z - p.z, u = dx * p.c - dz * p.s, v = dx * p.s + dz * p.c; if (Math.abs(u) <= p.w && Math.abs(v) <= p.d) { const t = p.top + p.slope * v; if (t > h && y > t - 1.2) h = t; } }
-    const r = ROADS[0]; if (Math.abs(z - 15) < 14 && x < -262 && x > -318) { for (let s = 0; s < r.p.length - 1; s++) { const [d, t] = segDist(x, z, r.p[s], r.p[s + 1]); if (d < r.hw + .5) { const yy = lerp(r.y[s], r.y[s + 1], t) + .08; if (yy > h && y > yy - 1.4) h = yy; } } }
+    const rs = this.rseg.get(this.key(x, z)), r = ROADS[0]; // permukaan aspal lebih tinggi dari tanah di bawahnya
+    if (rs) { let bd = r.hw + .05, yy = null; for (const i of rs) { const [d, t] = segDist(x, z, r.p[i], r.p[i + 1]); if (d < bd) { bd = d; yy = lerp(r.y[i], r.y[i + 1], t) + .075; } } if (yy !== null && yy > h && y > yy - 1.4) h = yy; }
     return h;
   }
   collide(p, rad, h = 1.6) {
@@ -209,6 +210,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
     const R = this.hiR || 190; for (const c of this.chunks) { const d = Math.max(Math.abs(c.x - x), Math.abs(c.z - z)); if (d < R) { if (!c.hi) { if (budget-- <= 0) continue; c.hi = this.buildChunk(c.ci, c.cj, 1); } c.m.geometry = c.hi; } else if (d > R + 30) c.m.geometry = c.lo; }
   }
   makeRoads() {
+    this.rseg = new Map(); { const r = ROADS[0]; for (let i = 0; i < r.p.length - 1; i++) { const a = r.p[i], b = r.p[i + 1], q = r.hw + .3; for (let x = Math.min(a[0], b[0]) - q; x < Math.max(a[0], b[0]) + q + 16; x += 8) for (let z = Math.min(a[1], b[1]) - q; z < Math.max(a[1], b[1]) + q + 16; z += 8) { const k = this.key(x, z); if (!this.rseg.has(k)) this.rseg.set(k, []); const l = this.rseg.get(k); if (!l.includes(i)) l.push(i); } } }
     const g = new GB(); const strip = (r, off0, off1, dy, col, dash) => { const rows = [[], []]; let run = 0; const flush = () => { if (rows[0].length > 1) g.grid([rows[0], rows[1]], col, { mat: 0 }); rows[0] = []; rows[1] = []; };
       for (let i = 0; i < r.p.length; i++) { const a = r.p[Math.max(0, i - 1)], b = r.p[Math.min(r.p.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l; if (dash && i % 2) { flush(); } const P = (o) => [r.p[i][0] + nx * o, r.y[i] + dy, r.p[i][1] + nz * o]; rows[0].push(P(off1)); rows[1].push(P(off0)); } flush(); };
     const r = ROADS[0]; strip(r, -r.hw, r.hw, .07, '#747988'); strip(r, -.09, .09, .1, '#f2f2ee', true); strip(r, r.hw - .4, r.hw - .22, .1, '#e8e8e2'); strip(r, -r.hw + .22, -r.hw + .4, .1, '#e8e8e2');
@@ -236,7 +238,7 @@ void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hor,zen,pow(smoot
 }` })); m.frustumCulled = false; m.renderOrder = -10; m.scale.setScalar(500); this.skyMesh = m; this.scene.add(m);
     this.sun = new THREE.DirectionalLight('#fff', 2); this.sun.castShadow = true; const sc = this.sun.shadow; sc.mapSize.set(2048, 2048); sc.bias = -.0006; sc.normalBias = .05; this.scene.add(this.sun, this.sun.target);
     this.hemi = new THREE.HemisphereLight('#fff', '#668', 1); this.scene.add(this.hemi); this.scene.fog = new THREE.Fog('#cde', 60, 700);
-    this.pl = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight('#ffc27a', 0, 22, 1.4); this.scene.add(l); return l; }); this.setShadow(70);
+    this.pl = (document.body.classList.contains('tc') ? [0, 1] : [0, 1, 2, 3]).map(() => { const l = new THREE.PointLight('#ffc27a', 0, 22, 1.4); this.scene.add(l); return l; }); this.setShadow(70);
   }
   setShadow(r) { const c = this.sun.shadow.camera; this.shR = r; c.left = -r; c.right = r; c.top = r; c.bottom = -r; c.near = 1; c.far = 420; c.updateProjectionMatrix(); }
   makeWater() {
@@ -297,7 +299,25 @@ void main(){vec2 uv=(w.xz-vec2(${X0}.,${Z0}.))/${(N - 1) * STEP}.;uv=(uv*${N - 1
   }
 
   // === tanaman ===
-  occupied(x, z, r = 0) { for (const o of this.occ) if (Math.abs(x - o[0]) < o[2] + r && Math.abs(z - o[1]) < o[3] + r) return true; return false; }
+  // daftar tempat terisi dibagi per kotak 16 m supaya pencariannya cepat
+  occupied(x, z, r = 0) {
+    const O = this.occ; if (!this.og || O.length < this.on) { this.og = new Map(); this.on = 0; } const K = (i, j) => (i + 500) * 2000 + j + 500, F = Math.floor;
+    for (; this.on < O.length; this.on++) { const o = O[this.on]; for (let i = F((o[0] - o[2]) / 16); i <= F((o[0] + o[2]) / 16); i++) for (let j = F((o[1] - o[3]) / 16); j <= F((o[1] + o[3]) / 16); j++) { const k = K(i, j), a = this.og.get(k); if (a) a.push(o); else this.og.set(k, [o]); } }
+    for (let i = F((x - r) / 16), i1 = F((x + r) / 16); i <= i1; i++) for (let j = F((z - r) / 16), j1 = F((z + r) / 16); j <= j1; j++) { const a = this.og.get(K(i, j)); if (a) for (const o of a) if (Math.abs(x - o[0]) < o[2] + r && Math.abs(z - o[1]) < o[3] + r) return true; } return false;
+  }
+  // tinggi lantai (trotoar, plaza, jalan paving) di atas tanah, dibaca dari bidang datar yang lebar
+  ukurLantai() {
+    const W = 3200, L = this.lt0 = new Uint8Array(W * W), v = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; this.scene.updateMatrixWorld(true);
+    this.scene.traverse(m => {
+      if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || m.material === this.tMat || m.material.transparent) return; const g = m.geometry, p = g.attributes.position; if (!p || m === this.sky) return; const A = p.array, st = p.isInterleavedBufferAttribute ? 0 : p.itemSize; if (!st) return; const ix = g.index?.array, n = ix ? ix.length : p.count, e = m.matrixWorld.elements, id = e[0] === 1 && e[5] === 1 && e[10] === 1;
+      for (let t = 0; t < n; t += 3) {
+        const i0 = (ix ? ix[t] : t) * st, i1 = (ix ? ix[t + 1] : t + 1) * st, i2 = (ix ? ix[t + 2] : t + 2) * st; if (Math.abs(A[i0 + 1] - A[i1 + 1]) > .4 || Math.abs(A[i0 + 1] - A[i2 + 1]) > .4 || !id && !(e[1] === 0 && e[9] === 0)) continue;
+        [i0, i1, i2].forEach((i, k) => { const x = A[i], y = A[i + 1], z = A[i + 2]; v[k][0] = e[0] * x + e[4] * y + e[8] * z + e[12]; v[k][1] = e[5] * y + e[13]; v[k][2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }); const [a, b, c] = v, D = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]); if (D > -1.2) continue;
+        const h0 = Math.min(a[1] - this.hAt(a[0], a[2]), b[1] - this.hAt(b[0], b[2]), c[1] - this.hAt(c[0], c[2])); if (h0 > 1.4) continue; const ux = b[0] - a[0], uz = b[2] - a[2], wx = c[0] - a[0], wz = c[2] - a[2];
+        for (let i = Math.max(0, Math.ceil((Math.min(a[0], b[0], c[0]) - X0) * 2)), iE = Math.min(W - 1, (Math.max(a[0], b[0], c[0]) - X0) * 2); i <= iE; i++) for (let j = Math.max(0, Math.ceil((Math.min(a[2], b[2], c[2]) - Z0) * 2)), jE = Math.min(W - 1, (Math.max(a[2], b[2], c[2]) - Z0) * 2); j <= jE; j++) { const X = i / 2 + X0 - a[0], Z = j / 2 + Z0 - a[2], s = (X * wz - Z * wx) / D, q = (ux * Z - uz * X) / D; if (s < -1e-3 || q < -1e-3 || s + q > 1.001) continue; const d = a[1] + s * (b[1] - a[1]) + q * (c[1] - a[1]) - this.hAt(i / 2 + X0, j / 2 + Z0), h = Math.round(d * 200); if (h > 5 && h < 71 && h > L[j * W + i]) L[j * W + i] = h; }
+      }
+    });
+  }
   makePlants() {
     const T = makeTrees();
     this.T = T; const r = rng(2024), add = (id, x, z, s, o = {}) => { const y = this.hAt(x, z); T[id].list.push({ x, y, z, s, ry: r() * TAU, v: .86 + r() * .28 }); if (id === 'batu' ? s > 1 : id !== 'semak') this.addCirc(x, z, id === 'batu' ? s * .8 : id === 'bambu' ? .9 * s : .36 * s, id === 'batu' ? s * .8 : 5); };
@@ -328,8 +348,8 @@ void main(){vec2 uv=(w.xz-vec2(${X0}.,${Z0}.))/${(N - 1) * STEP}.;uv=(uv*${N - 1
     const f = flowerGeo(); this.flow = new THREE.InstancedMesh(f.build(), new THREE.MeshLambertMaterial({ vertexColors: true }), 500); this.flow.frustumCulled = false; this.flow.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(1500).fill(1), 3); this.flow.count = 0; this.scene.add(this.flow);
   }
   refreshPlants(x, z, cam) {
-    const M = this._m ||= new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(); const near = this.treeNear || 80, far = this.treeFar || 380;
-    for (const t of Object.values(this.T)) { const small = t.id === 'semak' || t.id === 'batu', n1 = small ? near * .55 : near, f1 = small ? far * .4 : far; let a = 0, b = 0; for (const o of t.list) { const dx = o.x - x, dz = o.z - z, d = dx * dx + dz * dz; if (d > f1 * f1) continue; const hi = d < n1 * n1; if (hi ? a >= t.hm.instanceMatrix.count : b >= t.lm.instanceMatrix.count) continue; M.compose(v.set(o.x, o.y - .05, o.z), q.setFromEuler(e.set(0, o.ry, 0)), s.setScalar(o.s)); const m = hi ? t.hm : t.lm, i = hi ? a++ : b++; m.setMatrixAt(i, M); m.instanceColor.setXYZ(i, o.v, o.v, o.v); } t.hm.count = a; t.lm.count = b; t.hm.instanceMatrix.needsUpdate = t.lm.instanceMatrix.needsUpdate = t.hm.instanceColor.needsUpdate = t.lm.instanceColor.needsUpdate = true; }
+    const M = this._m ||= new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(); const near = (this.treeNear || 80) * (this.kNear || 1), far = this.treeFar || 380, D = cam?.d, hf = cam ? cam.h + .4 : 9;
+    for (const t of Object.values(this.T)) { const small = t.id === 'semak' || t.id === 'batu', n1 = small ? near * .55 : near, f1 = small ? far * .4 : far; let a = 0, b = 0; for (const o of t.list) { const dx = o.x - x, dz = o.z - z, d = dx * dx + dz * dz; if (d > f1 * f1) continue; const hi = d < n1 * n1; if (D && d > 500) { const l = Math.sqrt(d); if ((dx * D[0] + dz * D[1]) / l < Math.cos(Math.min(3.1, hf + 9 / l))) continue; } if (hi ? a >= t.hm.instanceMatrix.count : b >= t.lm.instanceMatrix.count) continue; M.compose(v.set(o.x, o.y - .05, o.z), q.setFromEuler(e.set(0, o.ry, 0)), s.setScalar(o.s)); const m = hi ? t.hm : t.lm, i = hi ? a++ : b++; m.setMatrixAt(i, M); m.instanceColor.setXYZ(i, o.v, o.v, o.v); } t.hm.count = a; t.lm.count = b; t.hm.instanceMatrix.needsUpdate = t.lm.instanceMatrix.needsUpdate = t.hm.instanceColor.needsUpdate = t.lm.instanceColor.needsUpdate = true; }
   }
   refreshGrass(px, pz) {
     const max = this.grassN; if (!max) { this.grass.count = this.flow.count = 0; return; } const R = this.grassR || 34, cell = Math.sqrt(Math.PI * R * R / max), M = this._m ||= new THREE.Matrix4(); let n = 0, fn = 0; const i0 = Math.floor((px - R) / cell), i1 = Math.ceil((px + R) / cell), j0 = Math.floor((pz - R) / cell), j1 = Math.ceil((pz + R) / cell), C = this.C, fc = [[1, .55, .7], [1, 1, 1], [.75, .65, 1], [1, .85, .35]];
@@ -347,6 +367,7 @@ void main(){vec2 uv=(w.xz-vec2(${X0}.,${Z0}.))/${(N - 1) * STEP}.;uv=(uv*${N - 1
   }
   // jam 0..24, w: {rain, cloud, snow}
   updateSky(hour, w, dt, focus) {
+    if (dt < 5 && (this._sk = (this._sk || 0) + 1) % 3) { this.sdt = (this.sdt || 0) + dt; this.water.position.set(focus.x, 0, focus.z); return; } dt += this.sdt || 0; this.sdt = 0;
     const inst = dt > 5, k = (a, b, r) => inst ? b : damp(a, b, r, dt); this.fx = focus.x; this.fz = focus.z;
     const S = this.sky, a = (hour - 6) / 12 * Math.PI, el = Math.sin(a), day = smooth(-.12, .16, el), gold = smooth(.42, .02, Math.abs(el - .06)) * smooth(-.2, .02, el);
     U.sunDir.value.set(Math.cos(a) * .86, el, .42 + .18 * Math.cos(a)).normalize(); S.moon.value.set(-Math.cos(a) * .7, Math.max(-el, .12) + .25, .5).normalize(); U.night.value = 1 - day;

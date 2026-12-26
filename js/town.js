@@ -1,9 +1,9 @@
 // Bangunan, properti jalan, dermaga, titik interaksi, dan lokasi lomba.
 import * as THREE from 'three';
 import { GB, MAT, U, rng, clamp, lerp, TAU, dist2 } from './util.js';
-import { padatin, padatinKota } from './ramai.js';
+import { padatin, padatinKota, meja, payung } from './ramai.js';
 import { daerah, museumKota, hidupkanKota, isiSela } from './daerah.js';
-import { TIPE, bioskop, pustaka, arkade, maskot, atasToko } from './gedung.js';
+import { TIPE, bioskop, pustaka, arkade, maskot, atasToko, kepiting } from './gedung.js';
 import { LAKE, GUNUNG, CITY, CANAL, COAST } from './world.js';
 
 export class Town {
@@ -78,7 +78,7 @@ export class Town {
     }); const c = Math.cos(ry), s = Math.sin(ry); const at = (lx, lz) => this.loc(x, z, ry, lx, lz);
     let p = at(0, -d / 2); W.addBox(p[0], p[1], w, .4, ry, 4); for (const q of [-1, 1]) { p = at(q * w / 2, 0); W.addBox(p[0], p[1], .4, d, ry, 4); } p = at(-w * .12, d / 2 - 1.5); W.addBox(p[0], p[1], w * .6, .8, ry, 1); W.addPlat(x, z, w + .4, d + 1.2, y + .15, ry);
     p = at(-w * .12, d / 2 - 2.5); this.staff[id] = { x: p[0], z: p[1], ry, y: y + .42 }; const f = at(-w * .12, d / 2 + .3); this.pts[id === 'rumah' ? 'agen' : id] = at(-w * .12, d / 2 + 2.2);
-    if (o.city) atasToko(this, x, z, ry, w, d, y + 3.36, this.nAtas = (this.nAtas ?? -1) + 1);
+    if (o.atas) o.atas(this, x, z, ry, w, d, y + 3.36); else if (o.city) atasToko(this, x, z, ry, w, d, y + 3.36, this.nAtas = (this.nAtas ?? -1) + 1);
     const [sx, sz] = at(0, d / 2 + (o.city ? .2 : 1.12)); this.sign(sx, y + (o.city ? 3.75 : 3.62), sz, ry, Math.min(w - .6, 6.4), .95, name, col, '#ffffff', jp); const [vx, vz] = at(w / 2 + .5, d / 2 + .5); this.sign(vx, y + 2.1, vz, ry, .62, 2, jp, '#fff7ea', col, '', { vert: 1, two: 1 });
     const [lx, lz] = at(w * .3, d / 2 - .6); this.lamp(lx, y + 2.7, lz); this.gl(lx, lz).at(lx, y + 2.6, lz, ry).sph(0, 0, 0, .2, .27, .2, '#ff8a4a', { seg: 8 }); this.act(f[0], f[1], 2.6, name, 'shop:' + id, { shop: id });
   }
@@ -188,6 +188,8 @@ export class Town {
     const C = { city: 1, w: 12, d: 9 }; const N = 100.5, SS = 123.5; // sisi utara menghadap selatan, sisi selatan menghadap utara
     this.shop('pancing2', 112, N, 0, 'PRO TACKLE SAGARA', '釣具', '#14161e', rodsC, C); this.shop('umpan2', 132, N, 0, 'LAB UMPAN', '餌研究所', '#0f8a80', jarsC, C); this.shop('baju2', 174, N, 0, 'BUTIK HARAJUKU', '原宿', '#ff3f86', clothC, C); this.shop('peralatan', 196, N, 0, 'TOKO PERALATAN', '道具', '#ff7a2a', toolsC, C);
     this.shop('kendaraan2', 116, SS, Math.PI, 'DEALER HONDA-YA', '自動車', '#1a4fd8', (g, gl, w, d, b) => { toolsC(g, gl, w, d, b); }, { city: 1, w: 16, d: 9 }); this.shop('rumah', 138, SS, Math.PI, 'PROPERTI TACHI', '不動産', '#7a2a4a', trophies, C); this.shop('pasar2', 176, SS, Math.PI, 'PASAR MINATO', '市場', '#c8321e', (g, gl, w, d, b) => { for (let i = 0; i < 4; i++) { g.box(-w * .34 + i * 1.5, b + 1.02, d / 2 - 1.4, 1.3, .16, .8, '#4aa3c8'); for (let k = 0; k < 3; k++) g.sph(-w * .34 + i * 1.5 - .35 + k * .35, b + 1.23, d / 2 - 1.4, .1, .07, .33, ['#24395e', '#dc5c4c', '#f0855e', '#3a6a78'][i], { seg: 7 }); } }, C); this.shop('lomba2', 198, SS, Math.PI, 'FEDERASI LOMBA', '釣連盟', '#c81e3a', trophies, { city: 1, w: 14, d: 9 });
+    this.shop('resto', 209, 250, 0, 'RESTORAN SEAFOOD UMI', '海鮮', '#e0391f', (g, gl, w, d, b) => { for (let i = 0; i < 4; i++) { g.cyl(-w * .34 + i * 1.5, b + 1.02, d / 2 - 1.45, .4, .34, .08, '#f4f0e6', { seg: 18 }); g.sph(-w * .34 + i * 1.5, b + 1.12, d / 2 - 1.45, .24, .1, .2, ['#ff6a3a', '#ff8f6a', '#e0391f', '#ffb04a'][i], { seg: 12 }); } for (let i = 0; i < 3; i++) { gl.box(w * .28, b + .7 + i * .7, -d / 2 + .85, 1.6, .5, .05, '#8fdcf0'); } }, { city: 1, w: 13, d: 8, atas: kepiting });
+    for (const q of [-1, 1]) { this.det(209 + q * 4.6, 257.6, 0, g => { meja(g, 0, 0); payung(g, 0, 0, '#e0391f', '#fff8ea', 2.4, 1.5); }); W.addCirc(209 + q * 4.6, 257.6, .5, 1.2); (this.orang ||= []).push([209 + q * 5.6, 257.7, -q * Math.PI / 2, 'eat', {}]); }
     this.shop('perahu2', 140, 253, 0, 'GALANGAN ISAMU', '造船所', '#16305a', (g, gl, w, d, b) => { for (let i = 0; i < 4; i++) g.tor(w * .3, b + 1.2, -d / 2 + .3 + i * .12, .42, .12, i % 2 ? '#f4f4f0' : '#ff5a2a'); }, { city: 1, w: 12, d: 8 });
     this.busStop(245, 100, 0, 'TERMINAL BUS MINATO', 'kota');
     // rumah yang bisa dibeli, di tepi kanal

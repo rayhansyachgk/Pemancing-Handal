@@ -5,7 +5,7 @@ import { MAXLV, TAHAP, tahap } from './umur.js';
 import { Audio } from './audio.js';
 
 export const G = { S: null, mode: 'load', slot: null, set: null };
-export const DEF_SET = { gfx: 'sedang', scale: 1, shadow: 1, grass: 1, refl: 1, view: 1, fps: 0, master: 80, music: 60, sfx: 80, amb: 70, sens: 50, invY: 0, shake: 1, speed: 1 };
+export const DEF_SET = { gfx: 'sedang', scale: 1, shadow: 1, grass: 1, refl: 1, view: 1, fps: 0, auto: 1, cap: 0, master: 80, music: 60, sfx: 80, amb: 70, sens: 50, invY: 0, shake: 1, speed: 1 };
 const LS = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del(k) { try { localStorage.removeItem(k); } catch {} } };
 export const SLOTS = ['auto', '1', '2', '3', '4', '5'];
 const mem = {}; // cadangan kalau penyimpanan browser diblokir
@@ -25,7 +25,7 @@ export const Save = {
       cloud = { set: (s, d) => q(s, () => col.doc('slot-' + s).set({ data: d, saved: Date.now() })), del: s => q(s, () => col.doc('slot-' + s).delete()) }; onChange?.(); } catch (e) { console.warn('simpanan akun tidak tersedia', e?.message); } },
 };
 export function newState(name, look) {
-  return { v: 2, name, look: { ...look, top: look.top || 'kaos', bottom: 'pendek', hat: 'tidak', shoes: 'sandal' }, money: 500, xp: 0, lv: 1, day: 1, t: 7 * 60, pos: null, bait: { 'cacing.polos.tidak': 12, 'adonan.polos.tidak': 6 }, cur: 'cacing.polos.tidak', rods: { bambu: 0 }, rod: 'bambu', wear: { top: ['kaos'], bottom: ['pendek'], hat: ['tidak'], shoes: ['sandal'] }, fish: [], food: {}, veg: {}, seed: { lobak: 2 }, buff: null, en: 100, cars: ['sepeda'], car: 'sepeda', boats: [], boat: null, rent: null, house: 0, eq: {}, aqua: [], dex: {}, npc: {}, quests: [], qlog: {}, story: 0, prog: {}, cups: {}, tro: [], won: 0, ent: 0, garden: Array(6).fill(null), pet: null, fame: 0, fest: {}, acara: {}, museum: { cap: {}, had: [] }, cday: {}, stat: { cast: 0, sold: 0, lost: 0, cook: 0 }, played: 0 };
+  return { v: 2, name, look: { ...look, top: look.top || 'kaos', bottom: 'pendek', hat: 'tidak', shoes: 'sandal' }, money: 500, xp: 0, lv: 1, day: 1, t: 7 * 60, pos: null, bait: { 'cacing.polos.tidak': 12, 'adonan.polos.tidak': 6 }, cur: 'cacing.polos.tidak', rods: { bambu: 0 }, rod: 'bambu', wear: { top: ['kaos'], bottom: ['pendek'], hat: ['tidak'], shoes: ['sandal'] }, fish: [], food: {}, veg: {}, seed: { lobak: 2 }, buff: null, en: 100, cars: ['sepeda'], car: 'sepeda', boats: [], boat: null, rent: null, house: 0, eq: {}, aqua: [], dex: {}, npc: {}, quests: [], qlog: {}, story: 0, prog: {}, cups: {}, tro: [], won: 0, ent: 0, garden: Array(6).fill(null), pet: null, fame: 0, fest: {}, acara: {}, job: null, kj: {}, resto: { x: 0, ord: [], stok: 0, sd: 0, baru: 1 }, museum: { cap: {}, had: [] }, cday: {}, stat: { cast: 0, sold: 0, lost: 0, cook: 0 }, played: 0 };
 }
 export const xpNeed = l => Math.round(150 * Math.pow(l, 1.4) / 10) * 10; // makin tinggi makin lama, puncaknya level 50
 export const season = (d = G.S.day) => Math.floor((d - 1) / SEASON_DAYS) % 5;
@@ -44,7 +44,8 @@ export function xp(n) { const S = G.S; S.xp += Math.round(n * (1 + .05 * (S.eq.d
 export function energy(n) { G.S.en = clamp(G.S.en + n, 0, maxEn()); }
 export const buff = id => { const b = G.S.buff; return b && b.until > G.S.day * 1440 + G.S.t && (b.id === id || b.id === 'juara'); };
 export const hearts = id => { const f = G.S.npc[id]?.f || 0; return [3, 8, 15, 25, 40].filter(v => f >= v).length; };
-export function friend(id, n) { const o = G.S.npc[id] ||= { f: 0 }; const h = hearts(id); o.f += n * (fest()?.id === 'hanami' ? 2 : 1); const k = hearts(id); if (k > h) { Audio.fx('quest'); const N = NI[id]; G.ui.toast(`Makin akrab sama ${N.n}. Hati ${k} dari 5.`, 'good'); if (N.shop && (k === 3 || k === 5)) G.ui.toast(`${N.n} kasih diskon ${k === 3 ? 10 : 20}% buat kamu.`, 'good'); if (id === 'nenek' && k >= 2 && !G.S.recipe) { G.S.recipe = 1; G.ui.toast('Dapat resep rahasia: Nabe hangat.', 'good'); } } }
+export const AKRAB = ['Belum kenal', 'Kenalan', 'Teman', 'Teman dekat', 'Sahabat', 'Kayak keluarga'];
+export function friend(id, n) { const o = G.S.npc[id] ||= { f: 0 }; const h = hearts(id); o.f += n * (fest()?.id === 'hanami' ? 2 : 1); const k = hearts(id); if (k > h) { Audio.fx('quest'); const N = NI[id] || G.sosial.info(id); G.ui.toast(`${N.n} sekarang ${AKRAB[k].toLowerCase()} (level ${k}).`, 'good'); G.sosial?.naik(id, k); if (N.shop && (k === 3 || k === 5)) G.ui.toast(`${N.n} kasih diskon ${k === 3 ? 10 : 20}% buat kamu.`, 'good'); if (id === 'nenek' && k >= 2 && !G.S.recipe) { G.S.recipe = 1; G.ui.toast('Dapat resep rahasia: Nabe hangat.', 'good'); } } }
 export const disc = id => { const h = hearts(id); return h >= 5 ? .8 : h >= 3 ? .9 : 1; };
 // harga pasar: tiap hari ada tiga ikan yang dicari
 export function market(city, d = G.S.day) { const r = rng(d * 31 + (city ? 7 : 0)), ids = Object.keys(FI).filter(i => i !== 'sepatu' && FI[i].sea.includes(season(d)) && FI[i].r < 4 && (city || !FI[i].hab.every(h => h === 'lepas'))); const hot = {}; while (Object.keys(hot).length < 3) hot[r.pick(ids)] = 1.4 + r() * .6; return hot; }
