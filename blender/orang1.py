@@ -7,7 +7,7 @@ def tahap_kepala(t='m', h=.0032):
     o, W = kepala(t, h); return o, W
 def tahap_muka(t='m'):
     g, l = gigi(t), lidah(t); catat(g, 'gigi', 1, 0, 10); catat(l, 'lidah', 1, 0, 10); L = [(g, 'mulut'), (l, 'mulut')]
-    for s in (1, -1): k, b = kelopak(s, t); catat(k, 'kulit', .93, 0, 6); L += [(mata(s), 'kepala'), (kilau(s), 'kepala'), (k, 'mata'), (b, 'mata'), (alis(s, t), 'alis')]
+    for s in (1, -1): k, b = kelopak(s, t); catat(k, 'kulit', .93, 0, 6); L += [(mata(s), 'kepala', None, mata(s, ruas=14)), (kilau(s), 'kepala'), (k, 'mata'), (b, 'mata'), (alis(s, t), 'alis')]
     return L
 def tahap_rambut(h=.0036, seed=5):
     r = Rambut(seed, h).dasar(.014); J = lambda k: r.R.uniform(-k, k)

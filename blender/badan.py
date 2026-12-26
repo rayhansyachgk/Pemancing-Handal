@@ -56,7 +56,7 @@ def baju(K, h=.0032):
     dep = lambda xx, yy, e=.004: [xx, yy, depan(f, xx, yy) + e]
     if K == 'hoodie':
         for s in (1, -1): q1 = pipa('Tali' + str(s), [dep(s * .034, .952), dep(s * .04, .915, .006), dep(s * .042, .86, .007), dep(s * .039, .8, .007)], lambda u: .0066 + .0025 * (u > .9), 8, n=12, luar=(0, 0, 1)); catat(q1, 'putih', .95, 0, 3); L.append((q1, 'badan'))
-    if K in ('jacket', 'puffer'): q1 = pipa('Zip', [dep(0, v, .006) for v in np.linspace(.985, hem + .004, 12)], lambda u: .005, 6, .8, n=16, luar=(0, 0, 1)); catat(q1, 'logam', 1, 0, 11); L.append((q1, 'badan'))
+    if K in ('jacket', 'puffer'): q1 = pipa('Zip', [dep(0, v, .009) for v in np.linspace(.985, hem + .004, 12)], lambda u: .005, 6, .8, n=16, luar=(0, 0, 1)); catat(q1, 'logam', 1, 0, 11); L.append((q1, 'badan'))
     if K in BUKA:
         q1 = Kisi((-.09, dalam - .02, 0), (.09, .97, .16), h).isi(lambda x, y, z: smax(np.maximum(np.maximum(torso(x, y, z, .004), y - .957), np.maximum(np.abs(x) - .075, -z)), -(ln(x, z) - .05), .003)).mesh('Kemeja', 1); catat(q1, 'baju', 1, 1, 3); L.append((q1, 'badan'))
         if K == 'suit': q1 = pipa('Dasi', [[0, .94, .062], [0, .925, depan(lambda x, y, z: torso(x, y, z, .004), 0, .925) + .006], [0, .85, depan(lambda x, y, z: torso(x, y, z, .004), 0, .85) + .007], [0, dalam, depan(lambda x, y, z: torso(x, y, z, .004), 0, dalam) + .004]], lambda u: .012 if u < .15 else .009 + .011 * u, 8, .4, n=14, luar=(0, 0, 1)); catat(q1, 'aksen', 1, 0, 3); L.append((q1, 'badan'))
@@ -101,7 +101,7 @@ def rok(K):
     o = buat('Bawahan ' + K, np.array(P), F); aktif(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT'); catat(o, 'celana', np.array(sh), 0, 3); return [(o, 'rok')]
 
 def lengan_kulit(h=.0036):
-    o = Kisi((-.36, .56, -.07), (.36, .9, .07), h).isi(lambda x, y, z: np.maximum(np.maximum(ln(armU(x, y), z) - np.interp(armT(x, y), [.08, .165, .25, .33], [.042, .038, .036, .029]), armT(x, y) - .33), .09 - armT(x, y))).mesh('Lengan kulit', 1); catat(o, 'kulit', 1, 0, 6); return [(o, 'badan')]
+    o = Kisi((-.36, .56, -.07), (.36, .9, .07), h).isi(lambda x, y, z: np.maximum(np.maximum(ln(armU(x, y), z) - np.interp(armT(x, y), [.08, .165, .235, .275, .33], [.042, .038, .0355, .0305, .024]), armT(x, y) - .33), .09 - armT(x, y))).mesh('Lengan kulit', 1); catat(o, 'kulit', 1, 0, 6); return [(o, 'tangan')]
 def kaki_kulit(h=.0036):
     o = Kisi((-.17, .04, -.09), (.17, .5, .09), h).isi(lambda x, y, z: np.maximum(ln(np.abs(x) - lx(y), z + .004 * smooth(.24, .12, y)) - np.interp(y, [.05, .1, .14, .19, .24, .28, .34, .5], [.036, .037, .044, .052, .049, .053, .058, .066]) - .004 * np.exp(-((y - .275) / .02) ** 2) * (z > 0), np.maximum(.05 - y, y - .48))).mesh('Kaki kulit', 1); y = titik(o)[:, 1]; catat(o, 'kulit', 1, .2 * np.exp(-((y - .275) / .025) ** 2), 6); return [(o, 'kaki')]
 
@@ -117,7 +117,9 @@ def tangan(s, h=.0021):
     # arah muka dicek dari volume
     sk = rgb('#f7b795'); k = clamp(smooth(q + .085, q + .115, t) * .55 + .3 * np.exp(-((t - q - .07) / .01) ** 2) * (u > 0)); catat(o, 'kulit', 1, k * .6, 6); return o
 def leher(h=.004):
-    o = Kisi((-.09, .9, -.09), (.09, 1.06, .09), h).isi(lambda x, y, z: np.maximum(ln(x, z + .004) - np.interp(y, [.9, .95, 1.05], [.07, .052, .056]), np.abs(y - .98) - .07)).mesh('Leher', 1); catat(o, 'kulit', .86, 0, 6); return o
+    """leher sampai dada atas, kelihatan di kerah yang kebuka"""
+    def f(x, y, z): d = np.maximum(ln(x, z + .004) - np.interp(y, [.9, .95, 1.05], [.06, .052, .056]), np.abs(y - .98) - .07); return smin(d, smax(np.maximum(torso(x, y, z, .002), np.abs(x) - .085), np.abs(y - .84) - .11, .01), .02)
+    o = Kisi((-.1, .72, -.12), (.1, 1.06, .13), h).isi(f).mesh('Leher', 1); y = titik(o)[:, 1]; catat(o, 'kulit', lerp(1, .84, smooth(.94, .99, y)), 0, 6); return o
 
 def sepatu(s, c=('#e8542e', '#2a7f9e', '#f4b13a'), h=.0026):
     """sneaker gemuk: sol karet, ujung putih, panel warna, lidah, dan tali"""
@@ -129,7 +131,7 @@ def sepatu(s, c=('#e8542e', '#2a7f9e', '#f4b13a'), h=.0026):
     def tapak(x, y, z, w): t = clamp((z + .04) / .13); cx = .006 * t; return ln(x - cx, z + .04 - .13 * t) - lerp(w * .84, w, smooth(0, 1, t))
     def sol(x, y, z):
         up = np.maximum(0, z - .09) ** 2 * 3.2; d = smax(tapak(x, y, z, .0625 + .003 * np.sin(y * 160)), np.abs(y - .021 - up) - .021, .01); return d - .0009 * np.sin(np.arctan2(x, z - .02) * 40) * smooth(.024, .012, y - up)
-    o = pasang(Kisi(*B, h).isi(sol).mesh('Sol' + N, 1)); p = titik(o); catat(o, 'karet', np.where(p[:, 1] < .008, .55, 1), np.abs(p[:, 1] - .03) < .0024, 11)
+    o = pasang(Kisi(*B, h).isi(sol).mesh('Sol' + N, 1)); p = titik(o); catat(o, 'karet', np.where(p[:, 1] < .008, .55, 1), 0, 11)
     def atas(x, y, z):
         d = smin(ell(x - .004, y - .046, z - .066, .056, .05, .074), ell(x, y - .064, z + .03, .049, .064, .056), .05); d = smin(d, cap(x, y, z, (0, .07, -.022), (0, .128, -.02), .046, .049), .03); return np.maximum(np.maximum(d, .03 - y), y - .138 - .25 * np.maximum(-z - .03, 0))
     def badan(x, y, z):
@@ -154,7 +156,7 @@ def sepatu_lain(s, jenis, h=.0028):
         catat(o, peran, terang(x0) if callable(terang) else terang, mix(x0) if callable(mix) else mix, mat); obj.append(o)
     def tapak(x, y, z, w): t = clamp((z + .04) / .13); return ln(x - .006 * t, z + .04 - .13 * t) - lerp(w * .84, w, smooth(0, 1, t))
     if jenis == 'boots':
-        def f(x, y, z): d = smin(ell(x - .004, y - .046, z - .06, .058, .05, .076), ell(x, y - .05, z + .028, .05, .05, .056), .05); d = smin(d, np.maximum(ln(x, z + .014) - np.interp(y, [.08, .12, .22], [.052, .058, .07]) - .003 * lipat(y * 60 + z * 20) * smooth(.17, .1, y), .06 - y), .03); d = np.maximum(np.maximum(d, .02 - y), y - .222); d = smin(d, smax(np.abs(ln(x, z + .014) - .071) - .005, np.abs(y - .214) - .009, .004), .003); return smax(d, -np.maximum(ln(x, z + .014) - .06, .16 - y), .003)
+        def f(x, y, z): d = smin(ell(x - .004, y - .046, z - .06, .058, .05, .076), ell(x, y - .05, z + .028, .05, .05, .056), .05); d = smin(d, np.maximum(ln(x, z + .014) - np.interp(y, [.08, .12, .22], [.052, .058, .07]) - .003 * lipat(y * 60 + z * 20) * smooth(.17, .1, y), .06 - y), .03); d = np.maximum(np.maximum(d, .02 - y), y - .222); d = smin(d, smax(np.abs(ln(x, z + .014) - .071) - .005, np.abs(y - .214) - .009, .004), .003); return smax(d, -np.maximum(ln(x, z + .014) - .06, .2 - y), .003)
         put(f, 'Boots', 'sepatu', 1, 0); put(lambda x, y, z: smax(tapak(x, y, z, .062), np.abs(y - .018) - .018, .008) - .0015 * np.sign(np.sin(np.arctan2(x, z - .02) * 26)) * (y < .02), 'Sol', 'sepatu', .55)
     else:
         def kk(x, y, z):

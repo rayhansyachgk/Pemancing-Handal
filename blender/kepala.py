@@ -55,9 +55,9 @@ def gigi(t='m', h=.002):
 def lidah(t='m', h=.0025):
     return Kisi((-.06, -.18, .04), (.06, -.09, .19), h).isi(lambda x, y, z: smax(smin(ell(x, y + .146, z - .092, .034, .02, .036), ell(x, y + .142, z - .108, .027, .016, .026), .01) + .002 * np.exp(-(x / .004) ** 2), np.maximum(mulut(x, y) + .002, dasar(x, y, z, t) + .013), .004)).mesh('Lidah', 1)
 
-def mata(s, warna_iris='#6b3a1c'):
+def mata(s, warna_iris='#6b3a1c', ruas=24):
     """bola mata: pupil, iris bergaris, putih, dan pantulan"""
-    n, sudutnya = 24, [0, .12, .24, .36, .365, .43, .52, .62, .7, .74, .77, .84, 1.0, 1.25, 1.6]; P, C = [], []
+    n, sudutnya = ruas, [0, .12, .24, .36, .365, .43, .52, .62, .7, .74, .77, .84, 1.0, 1.25, 1.6]; P, C = [], []
     for a in sudutnya:
         for j in range(n):
             q = j / n * TAU; P.append([math.cos(q) * math.sin(a) * ER, math.sin(q) * math.sin(a) * ER, math.cos(a) * ER]); v = math.sin(q)
@@ -161,13 +161,13 @@ class Rambut:
 def janggut(t='o'):
     r = Rambut(8, .0034); r.K = Kisi((-.2, -.28, -.05), (.2, -.02, .26), .0034); r.pusat = np.array([0, -.06, .02])
     for q in range(2):
-        for i in range(9): u = (i + q * .5) / 8 * 2 - 1.05; x = u * .118; y = -.15 + abs(u) ** 2 * .085 + q * .014; z = muka_z(x * .95, y, t); r.helai([[x * .95, y + .02, z - .01], [x, y - .02, z + .016 - abs(u) * .008], [x * .72, y - .075 + q * .02, z - .012 - abs(u) * .02]], .03, .022, n=8)
+        for i in range(9): u = (i + q * .5) / 8 * 2 - 1.05; x = u * .118; y = -.152 + abs(u) ** 2 * .058 + q * .012; z = muka_z(x * .95, y, t); r.helai([[x * .95, y + .02, z - .01], [x, y - .02, z + .016 - abs(u) * .008], [x * .72, y - .075 + q * .02, z - .012 - abs(u) * .02]], .03, .022, n=8)
     for s in (1, -1): r.helai([[0, -.074, muka_z(0, -.074, t) + .004], [s * .034, -.08, muka_z(.034, -.08, t) + .009], [s * .078, -.112, muka_z(.07, -.105, t) + .004]], .017, .014, n=8)
     o = r.jadi('Janggut'); return o
 def gaya(st, h=.0036):
     """semua model rambut dari helai yang sama"""
     r = Rambut(sum(map(ord, st)), h); J = lambda k: r.R.uniform(-k, k); L = r.lok; f = st in ('ponytail', 'bob', 'panjang', 'twintail', 'bun')
-    r.dasar(.011 if st == 'cepak' else .015, (lambda q: np.interp(q, [0, 45, 75, 100, 125, 180], [44, 44, 14, 2, -44, -56])) if f else None); ekor = None
+    r.dasar(.011 if st == 'cepak' else .024 if st == 'belah' else .015, (lambda q: np.interp(q, [0, 45, 75, 100, 125, 180], [44, 44, 14, 2, -44, -56])) if f else None); ekor = None
     def belakang(e, n=9, w=.038):
         for i in range(n): L(104 + i * 152 / (n - 1) + J(4), 22, 106 + i * 152 / (n - 1) + J(8), e + J(5), .016, .012, w, .022)
     def atas(e0, j, n=11):
