@@ -82,7 +82,7 @@ export class GB {
   rod(a, b, r0, r1, color, o = {}) {
     const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), L = A.distanceTo(B), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
     const k = Math.round(r1 / r0 * 50) / 50, seg = o.seg || 6;
-    return this.add(geo(`c${k}_${seg}_0`, () => new THREE.CylinderGeometry(k, 1, 1, seg)), color, new THREE.Matrix4().compose(A.add(B).multiplyScalar(.5), q, new THREE.Vector3(r0, L, r0)), o);
+    return this.add(geo(`c${k}_${seg}_${o.open ? 1 : 0}`, () => new THREE.CylinderGeometry(k, 1, 1, seg, 1, !!o.open)), color, new THREE.Matrix4().compose(A.add(B).multiplyScalar(.5), q, new THREE.Vector3(r0, L, r0)), o);
   }
   // permukaan bebas dari kisi titik [baris][kolom] = [x,y,z], normal halus
   grid(rows, color, o = {}) {
@@ -95,18 +95,28 @@ export class GB {
   }
   // segitiga/poligon datar
   poly(pts, color, o = {}) { const g = new THREE.BufferGeometry(), p = []; for (let i = 1; i < pts.length - 1; i++) p.push(...pts[0], ...pts[i], ...pts[i + 1]); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return this.add(g, color, new THREE.Matrix4(), o); }
-  // atap Jepang dengan ujung melengkung. (x,z) pusat, y tinggi talang
+  // lembar atap tebal. rows: titik sisi bawah dari talang ke bubungan, x membesar. Tepinya ditutup gulungan genteng bulat.
+  slab(rows, T, color, o = {}) {
+    const top = rows.map(r => r.map(p => [p[0], p[1] + T, p[2]])), n = rows[0].length - 1, m = rows.length - 1, r = T * .66, mid = p => [p[0], p[1] + T * .5, p[2]];
+    this.grid(o.rev ? top.map(r => r.slice().reverse()) : top, color, { mat: 4 }); this.grid(o.rev ? rows : rows.map(r => r.slice().reverse()), o.under || '#d9a364', { mat: 1 });
+    const edge = q => { for (let i = 0; i < q.length - 1; i++) { const a = q[i], b = q[i + 1], e = r * .3 / Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), t = [0, 1, 2].map(k => (b[k] - a[k]) * e); this.rod(a.map((v, k) => v - t[k]), b.map((v, k) => v + t[k]), r, r, color, { seg: 7, open: 1 }); } };
+    for (const p of [rows[0][0], rows[0][n]]) this.sph(p[0], p[1] + T * .5, p[2], r, r, r, color, { seg: 7 }); edge(rows[0].map(mid)); edge(rows.map(q => mid(q[0]))); edge(rows.map(q => mid(q[n]))); if (o.tutup) edge(rows[m].map(mid));
+    return this;
+  }
+  // atap pelana. (x,z) pusat, y = puncak dinding, w x d = ukuran dinding, h = tinggi bubungan.
+  // Sisi bawah atap lewat persis di puncak dinding, jadi tidak ada celah; di luar dinding atap turun lebih landai.
+  // o.det = GB lain buat detail kecil yang cuma digambar kalau dekat
   roof(x, y, z, w, d, h, color, o = {}) {
-    const ov = o.over ?? .8, curve = o.curve ?? .35, W = w / 2 + ov, D = d / 2 + ov, seg = 6, hip = o.hip ?? 0, T = .26;
-    const side = (sg, dy) => { const rows = []; for (let i = 0; i <= seg; i++) { const t = i / seg, r = []; for (let j = 0; j <= 8; j++) { const u = j / 8 * 2 - 1, hw = W - hip * t * W; r.push([x + u * hw, y + h * Math.pow(t, 1.25) + curve * Math.pow(Math.abs(u), 3) * (1 - t) + dy, z + sg * D * (1 - t)]); } rows.push(r); } return sg > 0 ? rows : rows.map(r => r.slice().reverse()); };
-    for (const s of [1, -1]) { this.grid(side(s, T), color, { mat: 4 }); const u = side(s, 0).map(r => r.slice().reverse()); this.grid(u, o.under || '#6b4a33', { mat: 1 }); }
-    for (const s of [1, -1]) {
-      if (hip) { const rows = []; for (let i = 0; i <= seg; i++) { const t = i / seg, r = []; for (let j = 0; j <= 4; j++) { const u = j / 4 * 2 - 1; r.push([x + s * (W - hip * t * W), y + h * Math.pow(t, 1.25) + curve * Math.pow(Math.abs(u), 3) * (1 - t) + T, z + u * D * (1 - t) * -s]); } rows.push(r); } this.grid(rows, color, { mat: 4 }); }
-      else { const X = x + s * (W - ov), up = []; for (let i = -8; i <= 8; i++) { const zz = i / 8 * d / 2, t = 1 - Math.abs(zz) / D; up.push([X, y + h * Math.pow(t, 1.25) + .06, z + zz]); } for (let i = 0; i < 16; i++) { const A = up[i], C = up[i + 1], q = [[X, y, A[2]], A, C, [X, y, C[2]]]; this.poly(s > 0 ? q : q.reverse(), o.wall || '#efe6d3', { mat: 5 }); }
-        for (const q of [1, -1]) this.rod([x + s * W, y + .08 + curve, z + q * D], [x + s * W, y + h + .08, z], .09, .09, o.trim || '#5a3d2a'); }
-    }
-    this.cyl(x, y + h + T, z, .2, .2, W * 2 * (1 - hip) + .3, o.ridge || color, { c: 1, rz: Math.PI / 2, seg: 8, mat: 4 });
-    for (const s of [1, -1]) this.sph(x + s * (W * (1 - hip) + .12), y + h + T + .08, z, .28, .34, .28, o.ridge || color, { seg: 9 });
+    const ov = o.over ?? .8, lift = o.curve ?? .1, hw = w / 2, hd = d / 2, W = hw + ov, D = hd + ov, k = h / hd, sc = Math.min(1, Math.max(.3, w / 7)), T = .24 * sc, wood = o.trim || '#a8683c', D2 = o.det || this;
+    const xs = [-W, -hw - ov * .5, -hw, hw, hw + ov * .5, W], up = X => lift * Math.pow(Math.max(0, Math.abs(X) - hw) / ov, 2), yb = a => a <= hd ? h * (1 - a / hd) : -k * .7 * (a - hd);
+    for (const s of [1, -1]) this.slab([D, hd, 0].map(a => xs.map(X => [x + X, y + yb(a) + up(X), z + s * a])), T, color, { rev: s < 0, under: o.under });
+    for (const s of [1, -1]) { const X = x + s * hw, q = [[X, y - .02, z + s * hd], [X, y - .02, z - s * hd], [X, y + h + T * .5, z]]; this.poly(q, o.wall || '#efe6d3', { mat: 5 });
+      // papan lis di bawah tepi atap
+      if (sc > .6) for (const t of [1, -1]) { const L = Math.hypot(hd, h), an = Math.atan2(h, hd); D2.box(x + s * (W - .16), y + h / 2 - .1 + lift * .7, z + t * hd / 2, .1, .24, L, wood, { mat: 1, c: 1, rx: t * an, ao: 0 }); } }
+    // kasau di bawah talang
+    if (sc > .6) for (const s of [1, -1]) { const n = Math.round(w / .95), an = Math.atan(k * .7); for (let i = 0; i <= n; i++) D2.box(x - hw + i * w / n, y - k * .35 * ov - .07, z + s * (hd + ov * .46), .13, .15, ov * .9 / Math.cos(an), wood, { mat: 1, c: 1, rx: s * an, ao: 0 }); }
+    const rc = o.ridge || color, ry = y + h + T + .06 * sc + 0, rr = .24 * sc; this.rod([x - W, ry + lift, z], [x - hw, ry, z], rr, rr, rc, { seg: 8, open: 1 }); this.rod([x - hw, ry, z], [x + hw, ry, z], rr, rr, rc, { seg: 8, open: 1 }); this.rod([x + hw, ry, z], [x + W, ry + lift, z], rr, rr, rc, { seg: 8, open: 1 });
+    for (const s of [1, -1]) this.cyl(x + s * (W + .02), ry + lift, z, rr * 1.45, rr * 1.45, .2 * sc, rc, { c: 1, rz: Math.PI / 2, seg: 10 });
     return this;
   }
   // tabung bercincin untuk badan/lengan/kaki. rings: {x,y,z,rx,rz,c,w:[tulang,bobot,...],e}
@@ -156,7 +166,7 @@ float surf(vec3 p,vec3 n,float m){vec3 a=abs(n);vec2 q=a.y>a.x&&a.y>a.z?p.xz:(a.
  if(m<2.5){vec2 c=q*vec2(1.6,2.4);c.x+=.5*mod(floor(c.y),2.);vec2 f=fract(c);float e=smoothstep(0.,.1,f.x)*smoothstep(1.,.9,f.x)*smoothstep(0.,.13,f.y)*smoothstep(1.,.87,f.y);return (.66+.34*e)*(.82+.3*vn(q*9.))*(.88+.24*h21(floor(c)));}
  if(m<3.5){vec2 w=sin(q*420.);return .95+.05*w.x*w.y*clamp(1.-fwidth(q.x+q.y)*260.,0.,1.)+.06*(vn(q*22.)-.5);}
  if(m<4.5){float r=fract(p.y*2.6);float s=.5+.5*sin(q.x*9.);return (.62+.42*smoothstep(0.,.4,r))*(.72+.36*s)*(.94+.12*vn(q*2.));}
- return .9+.16*vn(q*2.5)*vn(q*14.+3.)+.04*vn(q*40.);
+ return (.9+.16*vn(q*2.5)*vn(q*14.+3.)+.04*vn(q*40.))*(1.+.24*(1.-abs(n.y)));
 }`;
 export function surfaceMat(o = {}) {
   const skinned = o.skin, m = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: o.shine || 34, specular: '#ffffff', side: o.two ? THREE.DoubleSide : THREE.FrontSide });
@@ -168,7 +178,7 @@ export function surfaceMat(o = {}) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vM;varying vec3 vP;varying vec3 vNw;varying vec3 vV;uniform float uSnow;uniform float uWet;uniform float uNight;\n' + TEXGLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
  diffuseColor.rgb*=surf(vP,vNw,floor(vM+.5));` + (o.snow === false || skinned ? '' : ` diffuseColor.rgb*=1.-.22*uWet*step(.4,vNw.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.96),uSnow*smoothstep(.45,.75,vNw.y+.12*vn(vP.xz*2.)));`))
-      .replace('#include <specularmap_fragment>', `float sm=floor(vM+.5);float specularStrength=sm<.5?.2:sm<1.5?.09:sm<2.5?.05:sm<3.5?.03:sm<4.5?.26:sm>6.5?.75:.03;specularStrength*=1.+2.*uWet;`)
+      .replace('#include <specularmap_fragment>', `float sm=floor(vM+.5);float specularStrength=sm<.5?.2:sm<1.5?.09:sm<2.5?.05:sm<3.5?.03:sm<4.5?.1:sm>6.5?.75:.03;specularStrength*=1.+2.*uWet;`)
       .replace('#include <opaque_fragment>', `float rim=pow(1.-clamp(dot(normalize(vV),normalize(vNormal)),0.,1.),3.);${skinned ? '' : 'if(vM>6.5){vec3 rf=reflect(normalize(vP-cameraPosition),normalize(vNw));float sk=smoothstep(-.05,.9,rf.y);outgoingLight+=(vec3(.5,.62,.75)*sk+.25*smoothstep(.62,.7,rf.y))*(.12+.5*rim)*(1.-.8*uNight);}'}outgoingLight+=diffuseColor.rgb*rim*${skinned ? '.55' : '.2'}*(1.-.6*uNight);\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'surf' + (skinned ? 1 : 0) + (o.snow === false ? 1 : 0);
