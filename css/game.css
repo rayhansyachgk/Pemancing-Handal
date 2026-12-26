@@ -37,7 +37,6 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentCo
 #menu .logo{position:relative;width:max-content;max-width:92vw;animation:drop .9s cubic-bezier(.2,1.5,.4,1) both}
 #menu .logo span{display:block;font-size:clamp(34px,min(8.4vw,13vh),104px);-webkit-text-stroke:clamp(6px,1.1vw,13px) var(--ink);paint-order:stroke fill;letter-spacing:.005em}
 #menu .logo span:first-child{color:#fff}#menu .logo span:nth-child(2){color:var(--gold);margin-top:.04em}
-#menu .logo svg{position:absolute;right:-6px;top:97%;height:clamp(64px,13vh,130px);width:44px;transform-origin:50% 0;animation:sway 3.4s ease-in-out infinite;overflow:visible}
 @keyframes sway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
 @keyframes drop{from{transform:translateY(-70px) rotate(-2deg);opacity:0}}
 #menu .tag{margin:14px 0 20px;color:#fff;font-weight:700;font-size:clamp(14px,1.7vw,18px);text-shadow:0 2px 6px #06222c;max-width:30em}
@@ -146,11 +145,11 @@ kbd{display:inline-block;min-width:28px;text-align:center;padding:1px 8px;border
 #touch .f{width:86px;height:86px;right:max(20px,env(safe-area-inset-right));bottom:104px;font-size:36px;background:var(--torii)}#touch .e{width:70px;height:70px;right:120px;bottom:92px;font-size:29px;background:var(--paper);color:var(--ink);border-color:var(--gold)}#touch .s{width:60px;height:60px;right:max(33px,env(safe-area-inset-right));bottom:28px;font-size:23px}#touch .v{width:56px;height:56px;right:106px;bottom:24px;font-size:24px}
 #touch .f,#touch .e,#touch .s,#touch .v{padding:0;transition:transform .2s cubic-bezier(.2,.9,.3,1.5),opacity .15s,visibility 0s}#touch .f svg,#touch .e svg,#touch .s svg,#touch .v svg{vertical-align:0}#touch button.off{opacity:0;transform:scale(.4);visibility:hidden;pointer-events:none;transition:transform .15s,opacity .15s,visibility 0s .15s}#touch .v.dekat{border-color:var(--gold);background:rgba(6,40,50,.85)}#touch .f.kaget{animation:kaget .35s infinite alternate}@keyframes kaget{to{transform:scale(1.14)}}#touch .p{width:46px;height:46px;border-radius:14px;right:160px;top:max(12px,env(safe-area-inset-top))}#touch .b{width:46px;height:46px;border-radius:14px;right:214px;top:max(12px,env(safe-area-inset-top))}
 body.tc .keys{display:none}body.tc .eq{left:50%;transform:translateX(-50%);bottom:6px;max-width:42vw;justify-content:center}body.tc .hint{display:none}body.tc .fs{bottom:20px;width:min(430px,48vw)}body.tc .spd{bottom:200px}
-@media(max-width:760px),(max-height:520px){.mm canvas{width:92px;height:92px}.obj{font-size:13px;padding:6px 10px;width:min(230px,42vw)}.pv{flex-basis:34%}.hd{padding-left:14px}.bd{font-size:14px}.lvl .xb{width:86px}#touch .p{right:158px}#touch .b{right:210px}body.tc .chip{font-size:12px;padding:4px 8px}#menu nav button{min-height:44px;font-size:16px;padding:5px 16px}#menu .tag{margin:8px 0 12px}#menu .logo svg{display:none}}
+@media(max-width:760px),(max-height:520px){.mm canvas{width:92px;height:92px}.obj{font-size:13px;padding:6px 10px;width:min(230px,42vw)}.pv{flex-basis:34%}.hd{padding-left:14px}.bd{font-size:14px}.lvl .xb{width:86px}#touch .p{right:158px}#touch .b{right:210px}body.tc .chip{font-size:12px;padding:4px 8px}#menu nav button{min-height:44px;font-size:16px;padding:5px 16px}#menu .tag{margin:8px 0 12px}}
 @media(max-width:620px) and (orientation:portrait){.pn.pvw .bd{flex-direction:column}.pv{flex:0 0 32%}.rw{grid-template-columns:1fr;gap:4px}#cc{align-items:flex-end;padding:0}#cc form{max-height:56%;align-self:flex-end;border-radius:20px 20px 0 0;width:100%}.it{flex-wrap:wrap}.cal{grid-template-columns:repeat(3,minmax(0,1fr))}body.tc .fs{width:92vw;bottom:190px}}
 @media(max-height:680px){#menu nav button{min-height:44px;padding:5px 18px;font-size:16px}#menu nav{gap:7px}#menu .tag{margin:8px 0 12px}}
 @media(max-height:520px){#menu nav{display:grid;grid-template-columns:1fr 1fr;width:min(620px,92vw)}}
-@media(prefers-reduced-motion:reduce){#menu .logo svg,#load .sea svg{animation:none}}
+@media(prefers-reduced-motion:reduce){#load .sea svg{animation:none}}
 body.dl .eq,body.dl .hint,body.dl .keys,body.dl #touch{visibility:hidden}
 @media(max-width:700px) and (orientation:portrait){#pop{align-items:end;justify-items:center;padding:14px}}
 body.pnl #touch{visibility:hidden}body.pnl .hint,body.pnl .keys,body.pnl .eq{visibility:hidden}
