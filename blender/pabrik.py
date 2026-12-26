@@ -17,7 +17,7 @@ def mulai(pilih=None, path='orang-data.js'):
     n = {}; ANTRI[:] = []; LOG[:] = []
     for j, k, t in E.DAFTAR + I.DAFTAR_IKAN: n[j] = n.get(j, -1) + 1; (not pilih or j + '_' + k in pilih) and ANTRI.append((j, k, t, n[j]))
     def detak():
-        if not ANTRI: LOG.append(('SELESAI', E.bungkus(os.path.join(E.SINI, path)))); return None
+        if not ANTRI: E.simpan_gudang(); LOG.append(('SELESAI', E.bungkus(os.path.join(E.SINI, path)))); return None
         j, k, t, i = ANTRI.pop(0); t0 = time.time()
         try: L = I.satu_ikan(j, k) if j in ('ikan', 'ekor', 'alat') else E.satu(j, k, 1.); r = E.simpan(j + '_' + k, L, t, .015 if j == 'alat' else .03 if j in ('ikan', 'ekor') else .05); pajang(j, k, L, i); LOG.append((r, round(time.time() - t0, 1)))
         except Exception: LOG.append((j, k, traceback.format_exc()[-500:]))

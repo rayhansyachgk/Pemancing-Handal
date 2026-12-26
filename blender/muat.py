@@ -5,7 +5,7 @@ if P not in sys.path: sys.path.insert(0, P)
 import pahat, kepala, orang1, badan, ekspor, ikan, pabrik, gerak
 SIMPANAN = dict(ekspor.GUDANG)
 for m in (pahat, kepala, orang1, badan, ekspor, ikan, pabrik, gerak): importlib.reload(m)
-ekspor.GUDANG.update(SIMPANAN)
+ekspor.GUDANG.update(SIMPANAN or ekspor.buka_gudang())
 bpy.context.window.scene = bpy.data.scenes['Pemancing Handal']
 def arahkan(ke=(0, 0, .7), jarak=3.2, putar=.4, naik=1.45):
     from mathutils import Euler

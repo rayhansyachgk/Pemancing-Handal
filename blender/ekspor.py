@@ -3,6 +3,16 @@ import os, json, base64, struct
 from orang1 import *; from badan import *
 from mathutils import kdtree, bvhtree
 SINI = os.path.dirname(os.path.abspath(__file__)); GUDANG = {}
+
+# gudang disimpan ke file, jadi revisi berikutnya cukup bangun ulang bagian yang berubah
+def simpan_gudang():
+    import pickle
+    with open(os.path.join(SINI, 'gudang.pkl'), 'wb') as f: pickle.dump(GUDANG, f)
+def buka_gudang():
+    import pickle
+    p = os.path.join(SINI, 'gudang.pkl')
+    if not os.path.exists(p): return {}
+    with open(p, 'rb') as f: return pickle.load(f)
 TANDA = dict(badan=0, kaki=1, rok=2, celemek=3, kepala=4, mata=5, mulut=6, alis=7, ekor=8, tangan=9, sepatu=10, leher=11, rahang=12)
 
 def segitiga(o):
