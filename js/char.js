@@ -1,6 +1,6 @@
 // Karakter: satu mesh berkulit tulang, bentuknya dari body.js, geraknya diatur di sini.
 import * as THREE from 'three';
-import { clamp, lerp, smooth, damp, TAU } from './util.js';
+import { clamp, lerp, smooth, damp, angDiff, TAU } from './util.js';
 import { charGeo, B, D, shoulder, topOf, botOf, farGeo } from './body.js';
 import { clothMat } from './cloth.js';
 
@@ -9,7 +9,7 @@ export const SKINS = ['#ffd2c0', '#fdbda0', '#e8a07a', '#bd7850', '#7f4c30'], HA
 export const HAIRS = { m: ['spiky', 'pendek', 'belah', 'cepak', 'ikal'], f: ['ponytail', 'bob', 'panjang', 'twintail', 'bun'] };
 export const HAIRN = { pendek: 'Pendek', spiky: 'Spiky', belah: 'Belah pinggir', cepak: 'Cepak', ikal: 'Ikal', ponytail: 'Ekor kuda', bob: 'Bob', panjang: 'Panjang', twintail: 'Kuncir dua', bun: 'Cepol', botak: 'Botak' };
 const BIND = [[0, .56, 0, -1], [0, .64, 0, 0], [0, .75, 0, 1], [0, .93, 0, 2], [0, .98, 0, 3]], N = 21, SC = 1.13;
-const gcache = new Map(); const _q = new THREE.Quaternion(), _e = new THREE.Euler();
+const L1 = D.HY - D.KY, L2 = D.KY - D.AY, LEG = L1 + L2; const gcache = new Map(); const _q = new THREE.Quaternion(), _e = new THREE.Euler();
 export const warm = L => { const k = JSON.stringify(L) + false; if (!gcache.has(k)) gcache.set(k, charGeo(L, false)); };
 export class Char {
   constructor(look, hi = false) { this.hi = hi; this.group = new THREE.Group(); this.tgt = new Float32Array(N * 3); this.cur = new Float32Array(N * 3); this.off = [0, 0, 0]; this.offC = [0, 0, 0]; this.t = Math.random() * 10; this.ph = 0; this.anim = 'idle'; this.speed = 0; this.k = 12; this.blink = 2; this.lookY = 0; this.setLook(look); }
@@ -27,18 +27,47 @@ export class Char {
   hand(s = 'R', out = new THREE.Vector3()) { return this.bones[s === 'R' ? B.haR : B.haL].getWorldPosition(out).add(_v.set(0, -.05, 0)); }
   set(b, x = 0, y = 0, z = 0) { const i = b * 3; this.tgt[i] = x; this.tgt[i + 1] = y; this.tgt[i + 2] = z; }
   play(a, once = 0) { if (this.anim !== a) { this.anim = a; this.at = 0; } this.once = once; }
+  // kaki dihitung dari posisi telapak (z depan, y tinggi mata kaki, pt jinjit), jadi telapaknya napak dan nggak nyeret
+  foot(b, z, y, pt = 0, hy = D.HY, tilt = 0, yaw = 0, side = 0) {
+    const dy = hy - y, d = clamp(Math.hypot(z, dy), .1, LEG - .0015), f = Math.atan2(z, dy), a = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1)), k = Math.PI - Math.acos(clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1));
+    this.set(b, -(f + a) - tilt, yaw, side); this.set(b + 1, k); this.set(b + 2, pt + f + a - k);
+  }
+  // putaran badan dan percepatan: dipakai buat miring waktu belok dan condong waktu mulai lari
+  body(dt) {
+    const ry = this.group.rotation.y, d = Math.max(dt, 1e-3), w = this.ry0 === undefined ? 0 : angDiff(this.ry0, ry) / d; this.ry0 = ry; this.tw = damp(this.tw || 0, Math.abs(w) > 40 ? 0 : clamp(w, -8, 8), 9, dt);
+    const ac = (this.speed - (this.v0 ?? this.speed)) / d; this.v0 = this.speed; this.ac = damp(this.ac || 0, clamp(ac, -22, 22), 8, dt); this.land = Math.max(0, (this.land || 0) - dt * 3.6);
+    const mv = this.anim === 'walk' || this.anim === 'rodwalk'; this.roll = damp(this.roll || 0, mv ? clamp(-this.tw * (.018 + this.speed * .0105), -.3, .3) : 0, 9, dt); this.pit = damp(this.pit || 0, mv ? clamp(this.ac * .011, -.17, .2) : 0, 9, dt); this.mesh.rotation.set(this.pit, 0, this.roll);
+  }
   // kedip, senyum, dan alis
   face(dt) { const t = this.t, a = this.anim, S = Math.sin, happy = a === 'cheer' || a === 'show' || a === 'wave'; const bl = this.blink < .16 ? S(clamp(this.blink / .16) * Math.PI) : 0; this.bones[B.eyes].rotation.x = Math.max(bl * 1.16, a === 'eat' || a === 'pray' || a === 'bow' ? 1.05 : happy ? .22 : a === 'sad' ? .4 : 0); let m = this.smile; if (a === 'talk') m = .35 + .75 * Math.abs(S(t * 9) * S(t * 5.3 + 1)); if (happy) m = 1.2; if (a === 'sad') m = .1; if (a === 'eat') m = .3 + .5 * Math.abs(S(t * 8)); if (a === 'reel' || a === 'strike') m = .5; this.mo = damp(this.mo ?? m, m, 16, dt); this.bones[B.mouth].scale.set(.92 + .1 * this.mo, Math.max(.07, this.mo), 1); const br = happy ? .01 : a === 'talk' ? .004 * S(t * 2.3) : a === 'reel' || a === 'strike' ? -.007 : 0; this.br = damp(this.br || 0, br, 10, dt); this.bones[B.brow].position.y = this.rest[B.brow].y + this.br; }
   update(dt) {
-    this.lod(); this.t += dt; this.at = (this.at || 0) + dt; const T = this.tgt, t = this.t, S = Math.sin, a = this.anim, L = this.look; T.fill(0); const o = this.off; o[0] = o[1] = o[2] = 0; const br = S(t * 1.7) * .02; let k = this.k;
+    this.lod(); this.body(dt); this.t += dt; this.at = (this.at || 0) + dt; const T = this.tgt, t = this.t, S = Math.sin, a = this.anim, L = this.look; T.fill(0); const o = this.off; o[0] = o[1] = o[2] = 0; const br = S(t * 1.7) * .02; let k = this.k;
     const old = (L.age || 0) > .85 ? .22 : 0; if (this.once && this.at > this.once) { this.once = 0; this.anim = this.speed > .1 ? 'walk' : 'idle'; }
     const arms = (lx, lz, le, rx, rz, re, ly = 0, ry = 0) => { if (lx > -.6 && Math.abs(lz) < .15) lz += .1; if (rx > -.6 && Math.abs(rz) < .15) rz -= .1; this.set(B.uaL, lx, ly, lz); this.set(B.faL, le); this.set(B.uaR, rx, ry, rz); this.set(B.faR, re); };
-    if (a === 'idle' || a === 'talk' || a === 'work') { this.set(B.spine, br + old); this.set(B.chest, br); this.set(B.head, -old - br, S(t * .37) * .18 + this.lookY, S(t * .5) * .03); arms(.02 + br, .1, -.18, .02 + br, -.1, -.18); this.set(B.hip, 0, 0, S(t * .6) * .015); this.set(B.thL, 0, 0, .04); this.set(B.thR, 0, 0, -.04);
+    if (a === 'idle' || a === 'talk' || a === 'work') {
+      // berat badan pindah kiri kanan pelan, lutut ikut, dan kaki melangkah kecil waktu badan muter di tempat
+      const w = S(t * .55 + (this.t0 ||= Math.random() * 6)), sh = Math.tanh(w * 2.2), sq = S(clamp(this.land * .5 || 0) * Math.PI) * .09, st = smooth(.7, 2.4, Math.abs(this.tw)); if (st > .02) this.ph += dt * 13; o[0] = sh * .02 * (1 - st); o[1] = -.007 - Math.abs(sh) * .004 + br * .12 - sq; const hy = D.HY + o[1];
+      for (const [b, m] of [[B.thL, 1], [B.thR, -1]]) this.foot(b, m * .012 - clamp(-sh * m) * .01, D.AY + Math.max(0, S(this.ph + (m > 0 ? 0 : Math.PI))) * .055 * st, 0, hy, 0, m * .1, m * .035 - o[0] / LEG);
+      this.set(B.hip, 0, -sh * .05, sh * .035); this.set(B.spine, br + old + sq * 1.6, sh * .03, -sh * .045); this.set(B.chest, br * 1.2, this.tw * .05, -sh * .02); this.set(B.head, -old - br - sq, S(t * .37) * .16 + this.lookY + clamp(this.tw * .09, -.4, .4), S(t * .5) * .03 + sh * .025); const e = S(t * 1.7 - .6) * .03; arms(.03 + e, .11 + br * .4, -.24 - e, .03 + e, -.11 - br * .4, -.24 - e); this.set(B.tail, 0, 0, -this.tw * .06);
       if (a === 'talk') { arms(-.5 + S(t * 3.1) * .25, .2, -1.2 + S(t * 3.7) * .3, -.4 + S(t * 2.6 + 1) * .25, -.2, -1.3 + S(t * 3.3) * .3); this.set(B.head, S(t * 2.7) * .06 - old, S(t * 1.1) * .1 + this.lookY, S(t * 1.9) * .05); } if (a === 'work') arms(-.55 + S(t * 2.1) * .1, .1, -1 + S(t * 2.1) * .15, -.55 + S(t * 2.1 + 2) * .1, -.1, -1 + S(t * 2.1 + 2) * .15); }
-    else if (a === 'walk' || a === 'rodwalk') { const v = this.speed, run = smooth(2.6, 5, v), st = lerp(1.02, 1.9, run); this.ph += v * dt / (this.scale || 1) / st * TAU; const p = this.ph, A = lerp(.48, .95, run) * smooth(0, 1, v), s = S(p), c = Math.cos(p); k = 20; const leg = (q, b) => { const u = S(q), w = Math.cos(q); this.set(b, -u * A - run * .12, 0, 0); this.set(b + 1, .08 + Math.max(0, w) * lerp(.85, 1.75, run) * smooth(0, 1, v) + run * .12); this.set(b + 2, u * .28 - Math.max(0, w) * .2); }; leg(p, B.thL); leg(p + Math.PI, B.thR); o[1] = -Math.abs(s) * .035 * A * 2 + Math.abs(c) * .02 * run * 2; o[0] = 0; this.set(B.hip, .03 + run * .1, s * .1, c * .035); this.set(B.spine, .02 + run * .09 + old, -s * .09); this.set(B.chest, .02, -s * .12); this.set(B.head, -run * .12 - old, s * .1 + this.lookY); arms(s * A * .85, .1, -.25 - run * 1.15, -s * A * .85, -.1, -.25 - run * 1.15); if (a === 'rodwalk') { this.set(B.uaR, -.35 + s * .06, 0, -.12); this.set(B.faR, -.75); } this.set(B.tail, .25 * run + Math.abs(c) * .15, 0, s * .16); }
+    else if (a === 'walk' || a === 'rodwalk') {
+      const v = this.speed / (this.scale || 1), run = smooth(1.9, 4.6, v), go = smooth(0, .7, v), st = .62 + .28 * v; this.ph = (this.ph + v * dt / st * TAU) % TAU; const u0 = this.ph / TAU, du = lerp(.62, .34, run), E = Math.min(st * du / 2, .285) * go, C = q => Math.cos((u0 - q) * TAU); k = lerp(12, 90, smooth(0, .22, this.at));
+      // badan: naik turun dua kali per siklus, geser ke kaki yang napak
+      const mid = du / 2, bob = Math.cos((u0 - mid) * 2 * TAU), sway = C(mid), sq = S(clamp(this.land * .5 || 0) * Math.PI) * .07; o[0] = sway * lerp(.02, .009, run) * go; o[1] = bob * lerp(.011, -.03, run) * go - lerp(.016, .034, run) - sq; const hy = D.HY + o[1], lean = .02 + run * .13, hyw = -C(-.02) * lerp(.13, .22, run) * go;
+      for (const [b, m, u] of [[B.thL, 1, u0], [B.thR, -1, (u0 + .5) % 1]]) {
+        let z, y = 0, p; if (u < du) { const q = u / du; z = E * (1 - 2 * q); p = -.32 * (1 - run * .7) * Math.max(0, 1 - q / .2) + .75 * Math.pow(Math.max(0, (q - .55) / .45), 1.5); }
+        else { const q = (u - du) / (1 - du), q2 = q * q, q3 = q2 * q, vv = -2 * E * (1 - du) / du * .8; z = -E * (2 * q3 - 3 * q2 + 1) + vv * (q3 - 2 * q2 + q) + E * (3 * q2 - 2 * q3) + vv * (q3 - q2); y = Math.pow(S(Math.pow(q, .78) * Math.PI), 1.15) * lerp(.045, .17, run); p = lerp(.75 + run * .5, -.32 * (1 - run * .7), smooth(.05, .85, q)); }
+        p *= go; y = y * go + D.AY + (p > 0 ? .105 * S(p) : .05 * S(-p)); this.foot(b, z + run * .012, y, p, hy, lean * .55, -hyw * .8, m * lerp(.02, -.02, run) - o[0] / LEG);
+      }
+      this.set(B.hip, lean * .55, hyw, sway * lerp(.055, .04, run) * go); this.set(B.spine, lean * .45 + old + sq * 1.4 + bob * run * .02, -hyw * .7, -sway * .045 * go); this.set(B.chest, .01 + run * .05, -hyw * 1.15 + this.tw * .045, -sway * .03 * go); const hl = Math.cos((u0 - mid - .09) * 2 * TAU); this.set(B.head, -lean * .95 - old - sq + hl * lerp(.012, .03, run) * go, hyw * .75 + this.lookY + clamp(this.tw * .085, -.45, .45), sway * .02 * go);
+      // lengan ngayun berlawanan sama kaki, siku telat sedikit
+      const al = C(.05), ar = -al, A = lerp(.42, .72, run) * go, el = x => -lerp(.22, 1.35, run) - lerp(.3, .32, run) * Math.max(-.4, x) * go; arms(al * A - run * .1, .1 + run * .08, el(-C(.13)), ar * A - run * .1, -.1 - run * .08, el(C(.13)), run * -.18, run * .18);
+      if (a === 'rodwalk') { this.set(B.uaR, -.35 + ar * .06, 0, -.12); this.set(B.faR, -.75); } this.set(B.tail, .28 * run + bob * .1 * (1 + run), 0, -hl * .02 + C(.3) * lerp(.12, .22, run) - this.tw * .05); }
     else if (a === 'jump') { this.set(B.thL, -.75); this.set(B.shL, 1.1); this.set(B.thR, .15); this.set(B.shR, .6); arms(-.5, .8, -.5, -.3, -.8, -.5); this.set(B.tail, -.5); }
     else if (a === 'swim') { const s = S(t * 3.4); o[1] = -.33; this.set(B.hip, this.speed > .3 ? .9 : .15); this.set(B.head, this.speed > .3 ? -.7 : -.1); arms(-1.6 + s * .5, .9 + s * .4, -.3, -1.6 + s * .5, -.9 - s * .4, -.3); this.set(B.thL, -.1 + S(t * 7) * .3); this.set(B.thR, -.1 - S(t * 7) * .3); this.set(B.shL, .3); this.set(B.shR, .3); if (this.speed > .3) o[1] = -.24; }
-    else if (a === 'bike' || a === 'moto') { o[1] = (.9 + (this.seat || -.05)) / SC - .56; this.set(B.hip, .25); this.set(B.spine, .18); this.set(B.chest, .1); this.set(B.head, -.45, this.lookY); arms(-1.15, .12, -.35, -1.15, -.12, -.35); if (a === 'bike') { this.ph += this.speed * dt * 1.5; for (const [b, q] of [[B.thL, 0], [B.thR, Math.PI]]) { const c = Math.cos(this.ph + q), s = S(this.ph + q); this.set(b, -1.18 - c * .36); this.set(b + 1, 1.12 + c * .4 + s * .22); this.set(b + 2, .15 + s * .2); } } else for (const [b, s] of [[B.thL, 1], [B.thR, -1]]) { this.set(b, -1.35, 0, s * .22); this.set(b + 1, 1.35); this.set(b + 2, .1); } k = 25; }
+    else if (a === 'bike' || a === 'moto') { o[1] = (.9 + (this.seat || -.05)) / SC - .56; this.set(B.hip, .25); this.set(B.spine, .18); this.set(B.chest, .1); this.set(B.head, -.45, this.lookY); if (a === 'bike') arms(-1.36, .2, -.3, -1.36, -.2, -.3); else arms(-1.15, .12, -.35, -1.15, -.12, -.35); if (a === 'bike') { // telapak nempel di pedal: dari atas maju ke depan, turun, lalu balik lewat belakang
+        this.ph = (this.ph + this.speed * dt * 1.05) % TAU; const sc = this.scale || 1, P = Char.PEDAL, w = clamp(this.speed / 3), hy = D.HY + o[1]; o[0] = Math.cos(this.ph) * -.012 * w; for (const [b, q, m] of [[B.thL, 0, 1], [B.thR, Math.PI, -1]]) { const c = Math.cos(this.ph + q), s = S(this.ph + q), pt = .16 - c * .2 - s * .06; this.foot(b, (P.z + P.r * s) / sc - .05, (P.y + P.r * c) / sc + D.AY + .045 * pt, pt, hy, .25, 0, m * .02 - o[0] / LEG); }
+        this.set(B.hip, .25, 0, Math.cos(this.ph) * -.035 * w); this.set(B.spine, .18, 0, Math.cos(this.ph) * .045 * w); this.set(B.chest, .1 + Math.cos(this.ph * 2) * .012 * w); k = 40; } else for (const [b, s] of [[B.thL, 1], [B.thR, -1]]) { this.set(b, -1.35, 0, s * .22); this.set(b + 1, 1.35); this.set(b + 2, .1); } if (a === 'moto') k = 25; }
     else if (a === 'drive' || a === 'sit') { o[1] = (.9 + (this.seat ?? -.42)) / SC - .56; for (const [b, s] of [[B.thL, 1], [B.thR, -1]]) { this.set(b, -1.45, 0, s * .1); this.set(b + 1, 1.3); } this.set(B.spine, -.06 + br); this.set(B.head, S(t * .4) * .04, S(t * .33) * .25 * (a === 'sit') + this.lookY); if (a === 'drive') { const q = this.steer || 0; arms(-1.15 + q * .25, .05, -.5, -1.15 - q * .25, -.05, -.5); } else arms(-.55, .08, -.55, -.55, -.08, -.55); }
     else if (a === 'row') { o[1] = -.1; const s = S(t * 2.4) * smooth(0, .8, this.speed), c = Math.cos(t * 2.4) * smooth(0, .8, this.speed); for (const b of [B.thL, B.thR]) { this.set(b, -1.35); this.set(b + 1, .95); } this.set(B.spine, .1 + s * .32); this.set(B.chest, s * .1); arms(-1.1 - s * .4, .16, -.6 + s * .5, -1.1 - s * .4, -.16, -.6 + s * .5); this.set(B.head, -s * .2); }
     else if (a === 'helm') { this.set(B.thL, 0, 0, .08); this.set(B.thR, 0, 0, -.08); const q = this.steer || 0; arms(-1.0 + q * .3, .12, -.65, -1.0 - q * .3, -.12, -.65); this.set(B.head, 0, q * .3 + this.lookY); this.set(B.spine, .04 + br); }
@@ -60,4 +89,4 @@ export class Char {
   }
 }
 const _v = new THREE.Vector3();
-Char.eye = new THREE.Vector3();
+Char.eye = new THREE.Vector3(); Char.PEDAL = { y: .37, z: .15, r: .115 }; // pusat gir dilihat dari dudukan pengendara
