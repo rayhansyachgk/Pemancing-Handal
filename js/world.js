@@ -28,7 +28,22 @@ export const ROADS = [
   { t: 'tanah', hw: 1.6, p: cat([[-428, 222], [-390, 226], [-347, 222], [-300, 226], [-262, 220]], 5) },
   { t: 'tanah', hw: 1.4, p: cat([[-333, -78], [-341, -125], [-332, -190], [-318, -232], [-315, -246]], 5) },
   { t: 'tanah', hw: 1.4, p: cat([[-315, -277], [-313, -283], [-309, -290]], 5) },
+  // 13-14 Kampung Teh, 15-16 Bukit Bunga, 17-18 Ladang Himawari, 19-20 Onsen, 21-22 Distrik Aoba, 23-24 Hanazono
+  { t: 'tanah', hw: 1.9, p: cat([[-214, 0], [-217, -42], [-204, -84], [-212, -125], [-190, -165]], 5) },
+  { t: 'tanah', hw: 1.6, p: cat([[-204, -84], [-160, -92], [-112, -98]], 5) },
+  { t: 'tanah', hw: 1.8, p: cat([[-100, -66], [-60, -78], [-15, -92], [30, -88], [66, -70], [92, -46]], 5) },
+  { t: 'tanah', hw: 1.5, p: cat([[-15, -92], [-24, -124], [4, -152], [40, -138], [30, -88]], 5) },
+  { t: 'tanah', hw: 1.8, p: cat([[-492, 40], [-492.5, 70], [-500, 100], [-488, 145], [-460, 185], [-428, 222]], 5) },
+  { t: 'tanah', hw: 1.5, p: cat([[-500, 100], [-535, 106], [-562, 128]], 5) },
+  { t: 'tanah', hw: 1.6, p: cat([[-391, 145], [-350, 142], [-305, 138], [-274, 168], [-262, 220]], 5) },
+  { t: 'tanah', hw: 1.9, p: cat([[-262, 220], [-215, 212], [-150, 204], [-95, 200], [-66, 212]], 5) },
+  { t: 'tanah', hw: 2, p: cat([[21, 30], [15, 75], [14, 112], [20, 170], [18, 226]], 5) },
+  { t: 'tanah', hw: 2, p: cat([[14, 112], [45, 111], [78, 112], [92, 112]], 5) },
+  { t: 'tanah', hw: 2.4, p: cat([[155, -40], [155, -78], [168, -108], [205, -126], [255, -128], [305, -112], [338, -84], [340, -40]], 5) },
+  { t: 'tanah', hw: 1.8, p: cat([[205, -126], [206, -164], [256, -166], [255, -128]], 5) },
 ];
+// daerah baru: tanahnya dilandaikan supaya rumah dan taman bisa berdiri rapi. [x, z, a, b, tinggi]
+export const ZONA = [[-196, -112, 74, 72, 6], [-6, -108, 84, 50, 6.4], [-502, 142, 72, 78, 3.5], [-178, 206, 104, 34, 3.2], [-312, 128, 48, 60, 3.3], [18, 160, 48, 88, 3.2], [246, -122, 124, 66, 4.6]];
 function segDist(px, pz, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((px - a[0]) * dx + (pz - a[1]) * dz) / (dx * dx + dz * dz)); return [Math.hypot(px - a[0] - dx * t, pz - a[1] - dz * t), t]; }
 
 function baseH(x, z) {
@@ -43,6 +58,7 @@ function baseH(x, z) {
   const v = Math.hypot((x + 468) / 215, (z + 40) / 128); h = lerp(3.2 + .25 * noise(x * .05, z * .05), h, smooth(.85, 1.25, v));
   // tepi danau, jalan utama, dan kampung nelayan dibikin landai supaya rumahnya bisa rapat
   h = lerp(3.3 + .3 * noise(x * .04, z * .04), h, smooth(.82, 1.3, Math.hypot((x + 125) / 235, (z - 34) / 98))); h = lerp(3.2, h, smooth(.8, 1.35, Math.hypot((x + 345) / 96, (z - 215) / 62)));
+  for (const [zx, zz, za, zb, zy] of ZONA) { const q = Math.hypot((x - zx) / za, (z - zz) / zb); if (q < 1.5) h = lerp(zy + .25 * noise(x * .05, z * .05), h, smooth(.9, 1.5, q)); }
   // bukit kuil
   const s = Math.hypot(x + 450, z + 178); h += 9 * smooth(62, 16, s);
   // pantai
@@ -292,6 +308,7 @@ void main(){vec2 uv=(w.xz-vec2(${X0}.,${Z0}.))/${(N - 1) * STEP}.;uv=(uv*${N - 1
     for (let i = 0; i < 40; i++) { const a = r() * TAU, x = LAKE.x + Math.cos(a) * (LAKE.a + r.range(12, 24)), z = LAKE.z + Math.sin(a) * (LAKE.b + r.range(12, 24)); if (free(x, z)) add(r() < .5 ? 'sakura' : 'matsu', x, z, r.range(.9, 1.3)); }
     // pohon peneduh di trotoar kota
     for (const cx of CITYX) for (let z = -30; z < 252; z += 23) if (!CITYZ.some(h => Math.abs(h - z) < 9)) for (const s of [-1, 1]) if (!this.occupied(cx + s * 5.8, z, .1)) add((z + 460) % 46 < 23 ? 'sakura' : 'daun', cx + s * 5.8, z, r.range(.56, .68));
+    for (const [id, x, z, k] of this.pohonKota || []) add(id, x, z, k);
     let tries = 0, made = 0; while (made < 4300 && tries++ < 42000) {
       const x = r.range(-790, 590), z = r.range(-650, 295); if (!free(x, z)) continue; const h = this.hAt(x, z), f = fbm(x * .011 + 9, z * .011, 3); const vil = Math.hypot((x + 468) / 200, (z + 40) / 120) < 1; if (r() > smooth(-.35, .25, f) * (vil ? .16 : 1) + (h > 14 ? .55 : 0)) continue;
       const q = r(); let id = h > 20 ? (q < .72 ? 'sugi' : q < .86 ? 'matsu' : 'daun') : z > 230 ? 'matsu' : f > .22 && x < -100 && q < .4 ? 'bambu' : q < .55 ? 'daun' : q < .72 ? 'sugi' : q < .84 ? 'sakura' : 'matsu'; if (h > 95) continue; add(id, x, z, r.range(.8, 1.5) * (h > 20 ? 1.2 : 1)); made++;

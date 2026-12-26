@@ -98,7 +98,7 @@ export class GB {
   // lembar atap tebal. rows: titik sisi bawah dari talang ke bubungan, x membesar. Tepinya ditutup gulungan genteng bulat.
   slab(rows, T, color, o = {}) {
     const top = rows.map(r => r.map(p => [p[0], p[1] + T, p[2]])), n = rows[0].length - 1, m = rows.length - 1, r = T * .66, mid = p => [p[0], p[1] + T * .5, p[2]];
-    this.grid(o.rev ? top.map(r => r.slice().reverse()) : top, color, { mat: 4 }); this.grid(o.rev ? rows : rows.map(r => r.slice().reverse()), o.under || '#d9a364', { mat: 1 });
+    this.grid(o.rev ? top.map(r => r.slice().reverse()) : top, color, { mat: o.mat ?? 4 }); this.grid(o.rev ? rows : rows.map(r => r.slice().reverse()), o.under || '#d9a364', { mat: 1 });
     const edge = q => { for (let i = 0; i < q.length - 1; i++) { const a = q[i], b = q[i + 1], e = r * .3 / Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), t = [0, 1, 2].map(k => (b[k] - a[k]) * e); this.rod(a.map((v, k) => v - t[k]), b.map((v, k) => v + t[k]), r, r, color, { seg: 7, open: 1 }); } };
     for (const p of [rows[0][0], rows[0][n]]) this.sph(p[0], p[1] + T * .5, p[2], r, r, r, color, { seg: 7 }); edge(rows[0].map(mid)); edge(rows.map(q => mid(q[0]))); edge(rows.map(q => mid(q[n]))); if (o.tutup) edge(rows[m].map(mid));
     return this;
@@ -109,7 +109,7 @@ export class GB {
   roof(x, y, z, w, d, h, color, o = {}) {
     const ov = o.over ?? .8, lift = o.curve ?? .1, hw = w / 2, hd = d / 2, W = hw + ov, D = hd + ov, k = h / hd, sc = Math.min(1, Math.max(.3, w / 7)), T = .24 * sc, wood = o.trim || '#a8683c', D2 = o.det || this;
     const xs = [-W, -hw - ov * .5, -hw, hw, hw + ov * .5, W], up = X => lift * Math.pow(Math.max(0, Math.abs(X) - hw) / ov, 2), yb = a => a <= hd ? h * (1 - a / hd) : -k * .7 * (a - hd);
-    for (const s of [1, -1]) this.slab([D, hd, 0].map(a => xs.map(X => [x + X, y + yb(a) + up(X), z + s * a])), T, color, { rev: s < 0, under: o.under });
+    for (const s of [1, -1]) this.slab([D, hd, 0].map(a => xs.map(X => [x + X, y + yb(a) + up(X), z + s * a])), T, color, { rev: s < 0, under: o.under, mat: o.mat });
     for (const s of [1, -1]) { const X = x + s * hw, q = [[X, y - .02, z + s * hd], [X, y - .02, z - s * hd], [X, y + h + T * .5, z]]; this.poly(q, o.wall || '#efe6d3', { mat: 5 });
       // papan lis di bawah tepi atap
       if (sc > .6) for (const t of [1, -1]) { const L = Math.hypot(hd, h), an = Math.atan2(h, hd); D2.box(x + s * (W - .16), y + h / 2 - .1 + lift * .7, z + t * hd / 2, .1, .24, L, wood, { mat: 1, c: 1, rx: t * an, ao: 0 }); } }

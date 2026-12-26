@@ -175,3 +175,8 @@ body:has(#pop .ctc) #hud .lb,body:has(#pop .ctc) #hud .lboard{opacity:0;transiti
 /* profil dan tahap umur */
 .lvl .lv{pointer-events:auto;padding:0;color:#fff}.lvl .lv:active{transform:scale(.94)}.lvl .nm em{font-style:normal;font-size:11px;font-weight:800;background:rgba(6,40,50,.7);border-radius:7px;padding:1px 7px;margin-left:6px;vertical-align:1px}
 .cd.th{display:block;width:100%;text-align:left;padding:10px 14px;margin-bottom:8px}.cd.th b{display:flex;justify-content:space-between;align-items:center;gap:8px}.cd.th small{display:block;margin-top:3px}
+/* mading dan koran */
+.hr{margin:0 0 16px}.hr h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 6px;font-size:18px}.hr h3 span{font-size:14px;font-weight:600;color:#3f626b}.hr.kini h3 b{color:#c2261a}
+.ac{padding:10px 12px;margin-bottom:8px;border-radius:12px;background:#fff;border:2px solid var(--line);border-top:6px solid var(--c,#c43c6c)}.ac.fz{background:#fff3f6}.ac b{display:block;line-height:1.25}.ac small{color:#3f626b;font-size:14px}.ac p{margin:4px 0 0}.kc{margin-top:8px;display:inline-flex;align-items:center;gap:8px}.kc svg{width:20px;height:20px}
+.kr{background:#fbf6e8;color:#2a2620;padding:16px;border-radius:6px;border:1px solid #d8ceb4}.kr small{display:block;border-bottom:3px double #2a2620;padding-bottom:6px}.kr h3{font-size:25px;line-height:1.12;margin:10px 0 6px;text-wrap:balance}.kr h4{margin:12px 0 2px;font-size:16px}.kr p{margin:0}.kr hr{border:0;border-top:1px solid #a89c80;margin:14px 0 0}
+.it.me{background:#fff3c8}
