@@ -35,7 +35,22 @@ export const fest = (d = G.S.day) => FEST.find(f => f.s === season(d) && f.d ===
 export const hour = () => G.S.t / 60;
 export const isNight = (h = hour()) => h < 5.5 || h >= 18.5;
 export const clock = (t = G.S.t) => String(Math.floor(t / 60) % 24).padStart(2, '0') + '.' + String(Math.floor(t % 60 / 10) * 10).padStart(2, '0');
-export function weather(d = G.S.day) { const s = season(d), r = rng(d * 7919 + 13)(), sn = s === 4 ? 1 : 0; if (s === 0) return r < .7 ? { n: 'Cerah', rain: 0, cloud: .3, snow: 0 } : { n: 'Berawan', rain: 0, cloud: .6, snow: 0 }; if (s === 1) return r < .72 ? { n: 'Hujan', rain: .9, cloud: .95, snow: 0, wind: 1.7 } : { n: 'Gerimis', rain: .35, cloud: .8, snow: 0, wind: 1.2 }; if (s === 2) return { n: 'Terik', rain: 0, cloud: r < .3 ? .35 : .1, snow: 0, wind: .7 }; if (s === 3) return r < .8 ? { n: 'Mendung', rain: 0, cloud: .85, snow: 0, wind: 1.6 } : { n: 'Gerimis', rain: .3, cloud: .92, snow: 0, wind: 1.6 }; return { n: r < .6 ? 'Turun salju' : 'Dingin cerah', rain: 0, cloud: r < .6 ? .72 : .3, snow: sn, wind: .9 }; }
+// cuaca berubah tiap bagian hari: pagi, siang, sore, malam
+export const CUACA = {
+  cerah: { n: 'Cerah', cloud: .28, wind: 1, fl: .25 }, terik: { n: 'Terik', cloud: .1, wind: .55, terik: 1 }, berawan: { n: 'Berawan', cloud: .58, wind: 1.1, fl: .4 }, mendung: { n: 'Mendung', cloud: .93, wind: 1.4, gelap: .2, fl: .3 },
+  gerimis: { n: 'Gerimis', rain: .3, cloud: .84, wind: 1.2, gelap: .06 }, hujan: { n: 'Hujan', rain: .9, cloud: .96, wind: 1.8, gelap: .24 }, badai: { n: 'Badai', rain: 1.5, cloud: 1, wind: 3, gelap: .6, badai: 1 },
+  salju: { n: 'Salju', cloud: .72, wind: 1, fl: .7 }, lebat: { n: 'Salju lebat', cloud: .94, wind: 1.7, gelap: .12, fl: 1 }, beku: { n: 'Badai salju', cloud: 1, wind: 3, gelap: .42, fl: 1, badai: 1 },
+};
+const PELUANG = [
+  { cerah: 50, berawan: 21, mendung: 11, gerimis: 11, hujan: 5, badai: 2 }, { berawan: 8, mendung: 19, gerimis: 27, hujan: 34, badai: 12 }, { terik: 66, cerah: 26, berawan: 8 }, { berawan: 22, mendung: 42, gerimis: 21, hujan: 10, badai: 5 }, { cerah: 14, berawan: 14, salju: 44, lebat: 20, beku: 8 },
+], BAGIAN = ['pagi', 'siang', 'sore', 'malam'], URUT = Object.keys(CUACA);
+export const bagian = (h = hour()) => { h %= 24; return h < 4.5 || h >= 18.5 ? 3 : h < 11 ? 0 : h < 15 ? 1 : 2; };
+export const namaBagian = h => ['Pagi', 'Siang', 'Sore', 'Malam'][bagian(h)];
+const CK = new Map(), cuacaHari = d => { if (CK.has(d)) return CK.get(d); if (CK.size > 40) CK.clear(); const T = PELUANG[season(d)], out = []; for (let i = 0; i < 4; i++) { const r = rng(d * 7919 + 13 + i * 101); if (i && r() < .42) { out.push(out[i - 1]); continue; } let k = r() * 100, id = 'cerah'; for (const q in T) { id = q; if ((k -= T[q]) < 0) break; } if (CUACA[id].badai && (d < 4 || i && out[i - 1] === id)) id = season(d) === 4 ? 'lebat' : 'hujan'; if (fest(d) && CUACA[id].rain > .5) id = 'mendung'; out.push(id); } CK.set(d, out); return out; };
+const lengkap = (id, d) => ({ rain: 0, wind: 1, gelap: 0, badai: 0, ...CUACA[id], id, snow: season(d) === 4 ? 1 : 0 });
+// tanpa isi: cuaca sekarang. Dengan hari: ringkasan cuaca paling berat di hari itu
+export function weather(d) { const D = d ?? G.S.day, L = cuacaHari(D); if (d === undefined) { const h = hour(); let id = L[h < 4.5 ? 0 : bagian(h)]; if (G.contest && CUACA[id].badai) id = season() === 4 ? 'lebat' : 'hujan'; return lengkap(id, D); } return lengkap([...L].sort((a, b) => URUT.indexOf(b) - URUT.indexOf(a))[0], D); }
+export const ramalan = d => { const L = cuacaHari(d), out = []; L.forEach((id, i) => { if (i && L[i - 1] === id) return; out.push(`${BAGIAN[i]} ${CUACA[id].n.toLowerCase()}`); }); return out.length > 1 ? out.join(', ') : 'seharian ' + CUACA[L[0]].n.toLowerCase(); };
 export const cap = () => 12 + 8 * (G.S.eq.kulkas || 0);
 export const maxEn = () => 100 + 20 * (G.S.eq.kasur || 0);
 export function money(n, why) { G.S.money = Math.max(0, G.S.money + n); G.ui?.hud(true); if (n > 0) Audio.fx('coin'); if (why) G.ui?.toast(`${n >= 0 ? '+' : '-'}${rp(Math.abs(n))} ${why}`, n >= 0 ? 'good' : ''); }

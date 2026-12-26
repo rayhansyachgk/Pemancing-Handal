@@ -1,0 +1,48 @@
+// Mas Jarwo, begal ikan: nongol di jalan sepi waktu malam, minta tebusan ikan atau uang jajan. Kocak, bukan jahat beneran.
+import * as THREE from 'three';
+import { FI } from './data.js';
+import { GB, MAT, clamp, damp, dampAng, dist2, hashStr, rp } from './util.js';
+import { G, hearts, friend, hour, weather, money, xp } from './core.js';
+import { Char } from './char.js';
+import { Audio } from './audio.js';
+
+const LOOK = { g: 'm', skin: '#b9794f', hair: 'spiky', hc: '#1d1614', top: { kind: 'jacket', c: '#2b2b34', c2: '#d8a13a' }, bottom: { kind: 'pants', c: '#3a3f52' }, hat: 'kupluk', shoes: 'sandal', h: 1.1, w: 1.12 }, pilih = a => a[Math.floor(Math.random() * a.length)], ID = 'begal', N = 'Mas Jarwo';
+const CEGAT = ['Eits, berhenti dulu! Jalan ini ada pajaknya.', 'Stop, stop! Razia ikan malam!', 'Mau ke mana, Bos? Bagi-bagi dulu sini.'], MINTA = ['Pilih aja: {i}, atau uang jajan {u}.', 'Aku belum makan dari siang. {i}, atau {u} buat beli mi.', 'Nggak banyak kok mintanya. {i}, atau {u}.'];
+export class Begal {
+  constructor(scene, w, T) { this.scene = scene; this.w = w; this.T = T; this.st = 'off'; this.t = 0; this.sepi = 0; this.p = new THREE.Vector3(); this.nx = 14; this.ref = {}; }
+  get aktif() { return ['datang', 'minta', 'kejar'].includes(this.st); }
+  get org() { return { id: ID, kind: 'diam', ref: this.ref, ch: this.ch, pos: this.p, n: N, pg: N, d: 2 }; }
+  reset() { if (this.ch) this.ch.group.visible = false; if (this.st === 'minta') G.cine = null; this.st = 'off'; this.sepi = 0; G.hold = 0; G.setMusic?.(); }
+  data() { return G.S.npc[ID] ||= { f: 0, nm: N, ct: 0 }; }
+  jalanSepi(P) { const W = this.w, S = G.S, h = hour(); if (S.story < 3 || W.room || G.contest || G.fish.on || G.cine || G.ui.open || G.hold || G.player.mode === 'boat' || G.player.swim || !(h >= 19.5 || h < 5) || weather().badai || S.job?.k === 'kucing') return false; if (S.begal === S.day || hashStr('bg' + S.day) % 100 > 72) return false; if (S.money < 200 && !S.fish.length) return false; if (Math.min(W.samp(W.rdD, P.x, P.z), W.samp(W.pd, P.x, P.z)) > 3) return false; for (const k of ['rumah', 'rumah2', 'bus', 'bus2']) { const q = this.T.pts[k]; if (q && dist2(q[0], q[1], P.x, P.z) < 28) return false; } return G.sosial.semua(P, 16).length < 3; }
+  muncul(P) { const pl = G.player, W = this.w, a0 = pl.mode === 'car' ? pl.car.ry : pl.ry; for (const da of [0, .3, -.3, .6, -.6, 1, -1]) for (const d of pl.mode === 'car' ? [24, 19, 15] : [13, 10, 8]) { const a = a0 + da, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d; if (W.depth(x, z) > -.3 || W.solidAt(x, W.hAt(x, z) + .7, z)) continue; if (!this.ch) { this.ch = new Char(LOOK); const g = new GB(); g.tor(0, .085, .02, .125, .05, '#c8321e', { rx: Math.PI / 2, seg: 18 }); g.sph(0, .1, .1, .115, .06, .06, '#d8432e', { seg: 14 }); g.box(.1, .0, -.1, .06, .13, .03, '#c8321e', { r: .01 }); const m = new THREE.Mesh(g.build(), MAT.item); m.castShadow = true; this.ch.bones[4].add(m); this.scene.add(this.ch.group); } this.p.set(x, W.ground(x, z, 1e9), z); this.ch.group.visible = true; this.ry = Math.atan2(P.x - x, P.z - z); this.taruh(); return true; } return false; }
+  // kalau ketahan mobil atau pagar, dia nyusul lewat jalan pintas dan nongol pas di depan pemain
+  depan(P) { const W = this.w, a0 = Math.atan2(this.p.x - P.x, this.p.z - P.z); for (const da of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4, 3.1]) { const x = P.x + Math.sin(a0 + da) * 1.8, z = P.z + Math.cos(a0 + da) * 1.8, y = W.ground(x, z, P.y + 1); if (W.depth(x, z) > -.1 || Math.abs(y - P.y) > .8 || W.solidAt(x, y + .7, z) || G.life.ramai.cars.some(c => c.m && dist2(c.m.position.x, c.m.position.z, x, z) < 2.6)) continue; this.p.set(x, y, z); return; } }
+  hadapan(P) { this.ry = Math.atan2(P.x - this.p.x, P.z - this.p.z); G.player.ry = this.ry + Math.PI; }
+  taruh() { this.ch.group.position.copy(this.p); this.ch.group.rotation.y = this.ry; }
+  ke(x, z, v, dt) { const dx = x - this.p.x, dz = z - this.p.z, l = Math.hypot(dx, dz) || 1, s = Math.min(l, v * dt), q = { x: this.p.x + dx / l * s, y: this.p.y, z: this.p.z + dz / l * s }; this.w.collide(q, .3); const r = dist2(q.x, q.z, this.p.x, this.p.z) / Math.max(dt, 1e-3); if (this.w.depth(q.x, q.z) < .3) { this.p.x = q.x; this.p.z = q.z; } this.p.y = damp(this.p.y, this.w.ground(this.p.x, this.p.z, this.p.y + 1), 16, dt); this.ry = dampAng(this.ry, Math.atan2(dx, dz), 9, dt); this.ch.speed = damp(this.ch.speed || 0, r, 10, dt); this.ch.play('walk'); }
+  kata(t, d = 2.6, c = '') { G.sosial.kata(this.org, t, d, c); }
+  tebusan() { const S = G.S, k = this.lipat || 1, u = clamp(Math.round(S.money * .06 * k / 50) * 50, 200 * k, 4000 * k), F = [...S.fish].filter(f => f.id !== 'sepatu').sort((a, b) => a.w - b.w); return { u: Math.min(u, S.money), ik: F.slice(0, k > 1 ? 2 : 1) }; }
+  minta() {
+    const S = G.S, { u, ik } = this.tebusan(), D = this.data(); this.st = 'minta'; G.hold = 0; this.ch.speed = 0; this.ch.play('silang'); this.kam(); const i = ik.length ? 'ikan ' + ik.map(f => FI[f.id].n).join(' sama ') : 'ikan'; const beri = () => { D.d = S.day; };
+    G.ui.dialog([[N, this.lipat ? 'Nah, ketangkep! Tebusannya jadi dobel.' : pilih(CEGAT)], [N, pilih(MINTA).replace('{i}', i[0].toUpperCase() + i.slice(1)).replace('{u}', rp(u)).replace(/^./, c => c.toUpperCase())]], null, [
+      ...(ik.length ? [{ t: 'Kasih ikan', cls: 'gold', f: () => { beri(); for (const f of ik) S.fish.splice(S.fish.indexOf(f), 1); G.player.char.play('show', 1); friend(ID, 3); this.ch.play('cheer'); this.kata('Mantap! Makan malam aman. Hati-hati di jalan, ya!'); this.pergi(2.4); G.ui.hud(); } }] : []),
+      ...(u > 0 ? [{ t: `Kasih ${rp(u)}`, f: () => { beri(); money(-u); friend(ID, 1); this.ch.play('bow'); this.kata('Makasih, Bos! Buat beli mi, sumpah.'); this.pergi(2.2); } }] : []),
+      { t: 'Becandain', f: () => this.canda() }, ...(this.lipat ? [] : [{ t: 'Kabur!', cls: 'red', f: () => this.kabur() }])]);
+  }
+  kam() { const P = G.player.pos, dx = this.p.x - P.x, dz = this.p.z - P.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l; let sd = 1, at; for (sd of [1, -1]) { at = [P.x - ux * 2.3 - uz * 1.35 * sd, P.z - uz * 2.3 + ux * 1.35 * sd]; if (!this.w.solidAt(at[0], P.y + 1.2, at[1])) break; } G.cine = { p: new THREE.Vector3(at[0], Math.max(P.y, this.w.hAt(at[0], at[1])) + 1.75, at[1]), l: new THREE.Vector3(this.p.x - ux * .6, this.p.y + .72, this.p.z - uz * .6), fov: 54, k: 7 }; }
+  canda() { const S = G.S, c = pilih([['Mas, ikan apa yang suka malak?', 'Ikan mas-mas.'], ['Mas, tahu bedanya Mas sama ikan?', 'Ikan nggak minta uang jajan.'], ['Mas, mukanya ditutup kenapa?', 'Takut difoto mantan, ya?']]); G.hold = 1; G.sosial.kata('aku', c[0], 2.2); setTimeout(() => G.sosial.kata('aku', c[1], 2), 2100); setTimeout(() => { if (this.st !== 'minta') return; G.hold = 0; if (Math.random() < .55 + hearts(ID) * .1) { this.ch.play('tawa'); this.kata('Hahaha! Aduh, nggak jadi malak, deh. Sana lewat!', 3); friend(ID, 4); xp(15); Audio.fx('quest'); this.pergi(3); } else { this.ch.play('marah'); this.kata('HEH! Orang lagi kerja malah dibecandain!', 2.4, 'mr'); Audio.fx('err'); G.player.shk = 1; this.lipat = 2; setTimeout(() => { if (this.st === 'minta') this.minta(); }, 2300); } }, 4000); }
+  kabur() { G.cine = null; this.st = 'kejar'; this.t = 0; this.kata('WOI! Jangan lari!', 2, 'mr'); Audio.fx('whistle'); G.ui.toast('Lari yang jauh!'); this.beku = .7; }
+  pergi(t = 1.5) { this.st = 'pergi'; this.t = -t; G.S.begal = G.S.day; this.lipat = 0; G.hold = 0; G.cine = null; G.setMusic(); }
+  // teman: Jarwo udah insaf, cuma nyapa dan kadang bagi ikan
+  ramah() { const S = G.S, D = this.data(); this.st = 'minta'; G.hold = 0; D.d = S.day; this.ch.play('wave'); G.ui.dialog([[N, `Eh, ${S.name}! Tenang, aku udah insaf. Sekarang aku jaga jalan ini.`], [N, 'Nih, uang rondaku kemarin. Dulu kan aku yang minta terus.']], () => { money(300 + S.lv * 30, 'dari Mas Jarwo'); friend(ID, 1); this.pergi(1.5); }); }
+  update(dt, P) {
+    const S = G.S, pl = G.player; if (this.st === 'off') { if ((this.nx -= dt) > 0) return; this.nx = .5; if (!this.jalanSepi(P)) { this.sepi = Math.max(0, this.sepi - .3); return; } this.sepi += .5; if (this.sepi < 7) return; this.sepi = 0; if (!this.muncul(P)) return; this.data(); this.st = 'datang'; this.t = 0; this.lipat = 0; S.begal = S.day; G.hold = 1; this.kata(hearts(ID) >= 3 ? `Woi, ${S.name}!` : 'BERHENTI!', 2, hearts(ID) >= 3 ? '' : 'mr'); Audio.fx('hm'); G.setMusic(); return; }
+    this.t += dt; const d = dist2(this.p.x, this.p.z, P.x, P.z), muka = Math.atan2(P.x - this.p.x, P.z - this.p.z);
+    if (this.st === 'datang') { if (pl.mode === 'car') pl.car.v *= Math.exp(-dt * 4); if (d > 2.1 && this.t < 5) this.ke(P.x, P.z, 7.5, dt); else { if (d > 2.6) this.depan(P); this.hadapan(P); if (hearts(ID) >= 3) this.ramah(); else this.minta(); } }
+    else if (this.st === 'minta') { this.ry = dampAng(this.ry, muka, 6, dt); if (d > 9) this.pergi(.5); }
+    else if (this.st === 'kejar') { this.beku -= dt; if (this.beku < 0) this.ke(P.x, P.z, 5.6 - Math.max(0, this.t - 9) * .25, dt); if (this.t > 1.5 && d < 1.15) { this.lipat = 2; this.minta(); } else if (d > 24 || this.t > 15) { this.kata('Hah... hah... awas, ya, besok lagi!', 3); this.ch.play('sad'); xp(20); G.ui.toast('Lolos! +20 EXP', 'good'); this.pergi(3); } if (this.st === 'kejar' && Math.random() < dt * .35) this.kata(pilih(['Tungguin!', 'Ikannya aja, ikannya!', 'Woi, capek, nih!']), 1.6); }
+    else if (this.st === 'pergi' && this.t > 0) { const a = muka + Math.PI; this.ke(this.p.x + Math.sin(a) * 5, this.p.z + Math.cos(a) * 5, 5, dt); if (d > 32 || this.t > 7) { this.ch.group.visible = false; this.st = 'off'; this.nx = 10; return; } }
+    this.taruh(); this.ch.update(dt);
+  }
+}
