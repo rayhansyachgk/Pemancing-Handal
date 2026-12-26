@@ -50,15 +50,16 @@ function softBox(w, h, d, r) {
 }
 
 // Penyusun geometri: semua bentuk digabung jadi satu mesh supaya ringan.
+const ARAH = [0, 1, 1, 0, 1, 1, 0, 0, 1, 1]; // bahan yang polanya ikut arah hadap bangunan
 export class GB {
-  constructor(skin = false) { this.p = []; this.n = []; this.c = []; this.i = []; this.t = []; this.skin = skin; this.si = []; this.sw = []; this.base = new THREE.Matrix4(); this.bone = 0; this.mat = 0; this.uv = null; }
-  at(x = 0, y = 0, z = 0, ry = 0, s = 1) { this.base.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(0, ry, 0)), typeof s === 'number' ? _s.set(s, s, s) : _s.set(...s)); return this; }
+  constructor(skin = false) { this.p = []; this.n = []; this.c = []; this.i = []; this.t = []; this.skin = skin; this.si = []; this.sw = []; this.base = new THREE.Matrix4(); this.bone = 0; this.mat = 0; this.uv = null; this.yf = 0; }
+  at(x = 0, y = 0, z = 0, ry = 0, s = 1) { { const h = Math.PI / 2; this.yf = (((ry % h) + h) % h) / 3.6; if (this.yf > .435 || this.yf < .001) this.yf = 0; } this.base.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(0, ry, 0)), typeof s === 'number' ? _s.set(s, s, s) : _s.set(...s)); return this; }
   atM(m) { this.base.copy(m); return this; }
   // mat: 0 polos, 1 kayu, 2 batu, 3 kain, 4 genteng, 5 tembok
   add(g, color, m, o = {}) {
     const off = this.p.length / 3, P0 = g.attributes.position, N = g.attributes.normal, ix = g.index;
     const M = _m.multiplyMatrices(this.base, m); _n3.getNormalMatrix(M); _c.set(color);
-    const mat = o.mat ?? this.mat, ao = o.ao ?? 0;
+    const m0 = o.mat ?? this.mat, mat = this.yf && !this.skin && ARAH[m0] ? m0 + this.yf : m0, ao = o.ao ?? 0;
     let lo = 0, hi = 1; if (ao) { g.computeBoundingBox(); lo = g.boundingBox.min.y; hi = g.boundingBox.max.y; }
     for (let i = 0; i < P0.count; i++) {
       _v.fromBufferAttribute(P0, i); const yy = _v.y; _v.applyMatrix4(M); this.p.push(_v.x, _v.y, _v.z);

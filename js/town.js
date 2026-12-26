@@ -164,7 +164,7 @@ export class Town {
   // === KOTA ===
   *city(r) {
     const W = this.w, y = CITY.y, VX = [92, 155, 218, 340], HZ = [-22, 45, 112, 179, 244], T = this;
-    const asph = '#717686', road = (x, z, w, d) => { this.s(x, z).at(0, 0, 0).box(x, y - .3, z, w, .36, d, asph, { ao: 0 }); };
+    const asph = '#717686', road = (x, z, w, d) => { this.s(x, z).at(0, 0, 0).box(x, y - .3, z, w, .36, d, asph, { ao: 0, mat: 8 }); };
     for (const x of VX) for (let z = -44; z < 262; z += 34) road(x, z + 17, 9, 34); for (const z of HZ) for (let x = 74; x < 386; x += 26) { if (Math.abs(x + 13 - CANAL.x) < 16) continue; road(x + 13, z, 26, 9); }
     const line = (x, z, w, d, c = '#f2f2ee') => this.s(x, z).at(0, 0, 0).box(x, y - .2, z, w, .28, d, c, { ao: 0 });
     for (const x of VX) for (let z = -42; z < 260; z += 5) if (!HZ.some(h => Math.abs(h - z) < 9)) line(x, z, .14, 2.4); for (const z of HZ) for (let x = 78; x < 385; x += 5) if (!VX.some(v => Math.abs(v - x) < 9) && Math.abs(x - CANAL.x) > 12) line(x, z, 2.4, .14);

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { leafTex, makeTrees, grassGeo, flowerGeo } from './nature.js';
 import { clamp, lerp, smooth, noise, fbm, rng, GB, U, MAT, TAU, damp } from './util.js';
+import { uTx, TXGLSL } from './tekstur.js';
 
 export const X0 = -800, Z0 = -800, STEP = 2.5, N = 641, SIZE = 1600;
 export const LAKE = { x: -165, z: 104, a: 88, b: 58 }, GUNUNG = { x: -80, z: -262, r: 62, y: 24 }, CITY = { x0: 70, x1: 390, z0: -50, z1: 269, y: 3.2 }, CANAL = { x: 285, hw: 8, z0: -40 };
@@ -175,25 +176,24 @@ export class World {
   *makeTerrain() {
     const mat = this.tMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     mat.onBeforeCompile = s => {
-      Object.assign(s.uniforms, { uTint: U.tint, uSnow: U.snow, uWet: U.wet, uTime: U.time, uNight: U.night, uLf: { value: leafTex() } });
+      Object.assign(s.uniforms, { uTint: U.tint, uSnow: U.snow, uWet: U.wet, uTime: U.time, uNight: U.night, uLf: { value: leafTex() }, uTx });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aG;varying float vG;varying vec3 vP;varying vec3 vNw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=aG;vP=position;vNw=normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying float vG;varying vec3 vP;varying vec3 vNw;uniform vec3 uTint;uniform float uSnow,uWet,uTime,uNight;uniform sampler2D uLf;
+varying float vG;varying vec3 vP;varying vec3 vNw;uniform vec3 uTint;uniform float uSnow,uWet,uTime,uNight;uniform sampler2D uLf;uniform mat3 normalMatrix;vec3 gT=vec3(0.);
+${TXGLSL}
 float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
- vec2 q=vP.xz;float fine=vn(q*7.)*.5+vn(q*19.)*.5;float broad=vn(q*.35)*.6+vn(q*1.4)*.4;
- float slope=1.-vNw.y;vec3 c=diffuseColor.rgb;
- c=mix(c,c*uTint,vG);
- float lf=texture2D(uLf,q*.42).r*.6+texture2D(uLf,q.yx*.17+.3).r*.4;c*=mix(.9+.2*fine,.56+.72*lf,vG)*(.88+.24*broad);
- if(vP.x>331.&&vP.x<655.&&vP.z>93.&&vP.z<403.&&vG<.05){vec2 t=q*1.1;t.x+=.5*mod(floor(t.y),2.);vec2 f=fract(t);float e=smoothstep(0.,.07,f.x)*smoothstep(1.,.93,f.x)*smoothstep(0.,.07,f.y)*smoothstep(1.,.93,f.y);float ft=1.-smoothstep(18.,60.,distance(cameraPosition,vP));c*=mix(1.,(.72+.28*e)*(.9+.2*h21(floor(t))),ft);}
- float strata=vn(vec2(q.x*.5+q.y*.5,vP.y*2.2));c*=mix(1.,.62+.6*strata,smoothstep(.22,.5,slope));
- float peb=smoothstep(.62,.8,vn(q*3.3));c=mix(c,c*1.35,peb*(1.-vG)*smoothstep(1.2,-.5,vP.y)*step(-8.,vP.y));
+ vec2 q=vP.xz;float slope=1.-vNw.y;vec3 c=diffuseColor.rgb;vec4 bt=tx(q*.03,0.);float broad=clamp(.5+(bt.b-.5)*1.6,0.,1.);c=mix(c,c*uTint,vG);
+ float kota=step(70.,vP.x)*step(vP.x,390.)*step(-50.,vP.z)*step(vP.z,269.)*step(vG,.05);
+ vec4 tr=tx(q*.34,6.),td=kota>.5?tx(q*.42,9.):tx(q*.3,vP.y<1.5?11.:7.);vec4 t0=mix(td,tr,smoothstep(.25,.75,vG+(tr.b-.5)*.5));float fine=t0.b;
+ float lf=texture2D(uLf,q*.42).r*.6+texture2D(uLf,q.yx*.17+.3).r*.4;c*=mix(1.,.62+.62*lf,vG)*(.55+.9*t0.b)*(.88+.24*broad);gT=vec3(t0.r-.502,0.,t0.g-.502)*mix(1.7,1.3,vG);
+ float rk=smoothstep(.2,.42,slope);if(rk>.01){vec3 an=abs(vNw);vec2 ru=an.x>an.z?vP.zy:vP.xy;vec4 k=tx(ru*.13,12.);c*=mix(1.,.42+1.05*k.b,rk);gT=mix(gT,(an.x>an.z?vec3(0.,k.g-.502,k.r-.502):vec3(k.r-.502,k.g-.502,0.))*2.4,rk);}
  float ly=vP.y>12.&&distance(q,vec2(200.,-430.))<80.?24.:0.;float und=smoothstep(.05,-.3,vP.y-ly);
- float ca=pow(1.-abs(vn(q*1.6+uTime*.35)-vn(q*1.9-uTime*.3+9.)),9.);c+=c*ca*.75*und*smoothstep(-6.,-.3,vP.y-ly)*(1.-uNight);
+ if(und>.01){float ca=pow(1.-abs(vn(q*1.6+uTime*.35)-vn(q*1.9-uTime*.3+9.)),9.);c+=c*ca*.75*und*smoothstep(-6.,-.3,vP.y-ly)*(1.-uNight);}
  float damp1=smoothstep(.55,.0,vP.y-ly);c*=1.-.32*damp1;c*=1.-.2*uWet;
  c=mix(c,vec3(.84,.89,.96)*(.9+.12*fine),uSnow*smoothstep(.62,.86,vNw.y+.12*broad)*smoothstep(.25,.9,vP.y-ly));
- diffuseColor.rgb=c;`);
+ diffuseColor.rgb=c;`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+normalMatrix*gT);');
     };
     const CH = 16, Q = (N - 1) / CH; this.chunks = []; const H = this.H;
     const nor = new Float32Array(N * N * 3); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, dx = (H[k - (i ? 1 : 0)] - H[k + (i < N - 1 ? 1 : 0)]), dz = (H[j ? k - N : k] - H[j < N - 1 ? k + N : k]), l = Math.hypot(dx, 2 * STEP, dz); nor[k * 3] = dx / l; nor[k * 3 + 1] = 2 * STEP / l; nor[k * 3 + 2] = dz / l; } this.nor = nor;
@@ -211,7 +211,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
   }
   makeRoads() {
     this.rseg = new Map(); { const r = ROADS[0]; for (let i = 0; i < r.p.length - 1; i++) { const a = r.p[i], b = r.p[i + 1], q = r.hw + .3; for (let x = Math.min(a[0], b[0]) - q; x < Math.max(a[0], b[0]) + q + 16; x += 8) for (let z = Math.min(a[1], b[1]) - q; z < Math.max(a[1], b[1]) + q + 16; z += 8) { const k = this.key(x, z); if (!this.rseg.has(k)) this.rseg.set(k, []); const l = this.rseg.get(k); if (!l.includes(i)) l.push(i); } } }
-    const g = new GB(); const strip = (r, off0, off1, dy, col, dash) => { const rows = [[], []]; let run = 0; const flush = () => { if (rows[0].length > 1) g.grid([rows[0], rows[1]], col, { mat: 0 }); rows[0] = []; rows[1] = []; };
+    const g = new GB(); const strip = (r, off0, off1, dy, col, dash) => { const rows = [[], []]; let run = 0; const flush = () => { if (rows[0].length > 1) g.grid([rows[0], rows[1]], col, { mat: dash === undefined && off1 - off0 > 2 ? 8 : 0 }); rows[0] = []; rows[1] = []; };
       for (let i = 0; i < r.p.length; i++) { const a = r.p[Math.max(0, i - 1)], b = r.p[Math.min(r.p.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l; if (dash && i % 2) { flush(); } const P = (o) => [r.p[i][0] + nx * o, r.y[i] + dy, r.p[i][1] + nz * o]; rows[0].push(P(off1)); rows[1].push(P(off0)); } flush(); };
     const r = ROADS[0]; strip(r, -r.hw, r.hw, .07, '#747988'); strip(r, -.09, .09, .1, '#f2f2ee', true); strip(r, r.hw - .4, r.hw - .22, .1, '#e8e8e2'); strip(r, -r.hw + .22, -r.hw + .4, .1, '#e8e8e2');
     // jembatan merah

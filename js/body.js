@@ -48,6 +48,7 @@ const legW = (x, y) => { const s = x > 0 ? B.thL : B.thR; if (y > .33) { const k
 const len2 = (a, b) => Math.sqrt(a * a + b * b);
 // semua bagian dipahat buat badan cowok ukuran 1, lalu dilebarin atau dirampingin di sini
 const T = { badan: 0, kaki: 1, rok: 2, celemek: 3, kepala: 4, mata: 5, mulut: 6, alis: 7, ekor: 8, tangan: 9, sepatu: 10, leher: 11, rahang: 12 }, SW0 = .117;
+const BUKA = ['jinbei', 'happi', 'vest', 'jacket', 'suit', 'labcoat', 'hoodie']; // kerahnya kebuka, dada kelihatan
 const PANJANG = ['hoodie', 'puffer', 'jacket', 'suit', 'labcoat', 'jersey', 'overalltop'], PAD = { tee: .015, jinbei: .02, happi: .024, vest: .03, hoodie: .03, puffer: .032, jacket: .026, suit: .018, labcoat: .02, jersey: .018, overalltop: .014 };
 export function charGeo(L, hi = true) {
   const g = new GB(true), f = L.g === 'f', W = L.w || 1, sq = Math.sqrt(W), sw = shoulder(L), top = topOf(L), bot = botOf(L), hat = L.hat === 'captain' ? { kind: 'captain' } : HATS[L.hat] || {}, K = top.kind;
@@ -57,8 +58,8 @@ export function charGeo(L, hi = true) {
   // seberapa ikut lengan: dari jarak ke badan dibanding jarak ke lengan
   const lengan = (x, y, z) => { const t = armT(x, y, SW0), u = armU(x, y, SW0), lg = pad + .015 * smooth(.86, .76, y), rx = PM(y, 1) + lg, rz = PM(y, 2) + lg, dT = (len2(x / rx, z / rz) - 1) * rz; return smooth(-.022, .022, dT - (len2(u, z) - .06)) * smooth(-.045, .05, t); };
   const ubah = (v, t, x, y, z) => {
-    if (t === T.kepala || t >= T.mata && t <= T.ekor || t === T.rahang) { v[1] += HC; return; } const s = x < 0 ? -1 : 1; if (t === T.sepatu) { v[0] += s * D.AX * (sq - 1); return; } if (t === T.leher) { const k = lerp(f ? .93 : 1, 1, smooth(.99, 1.04, y)); v[0] *= k; v[2] *= k; return; }
-    const a = t === T.tangan ? 1 : t === T.badan ? lengan(x, y, z) : 0; v[0] = lerp(x * kx(y), x + s * (sw - SW0), a); v[2] = lerp(z * kz(y), z, a); if (bk === 'overall' && t === T.badan) { const k = 1 - .15 * smooth(.7, .64, y); v[0] *= lerp(k, 1, a); v[2] *= lerp(k, 1, a); }
+    if (t === T.kepala || t >= T.mata && t <= T.ekor || t === T.rahang) { v[1] += HC; return; } const s = x < 0 ? -1 : 1; if (t === T.sepatu) { v[0] += s * D.AX * (sq - 1); return; } if (t === T.leher) { const q = smooth(.93, 1.03, y), e = BUKA.includes(K) ? .985 : .9; v[0] *= lerp(Math.min(1, kx(y)) * e, 1, q); v[2] *= lerp(Math.min(1, kz(y)) * e, 1, q); return; } // dada selalu di dalam baju
+    const a = t === T.tangan ? 1 : t === T.badan ? lengan(x, y, z) : 0; v[0] = lerp(x * kx(y), x + s * (sw - SW0), a); v[2] = lerp(z * kz(y), z, a); if (bk === 'overall' && t === T.badan) { const k = 1 - .15 * smooth(.7, .64, y) - .2 * smooth(.62, .55, y); v[0] *= lerp(k, 1, a); v[2] *= lerp(k, 1, a); }
   };
   const ujung = (x, y, k) => { const l = smooth(-.03, .03, x); return [B.hip, 1 - k, B.thL, k * l, B.thR, k * (1 - l)]; };
   const bobot = (x, y, z, t, w) => {

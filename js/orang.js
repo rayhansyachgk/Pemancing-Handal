@@ -20,7 +20,7 @@ export function palet(L, top, bot, shoe) {
     kulit: [sk, camp(sk, '#ee4632', .8)], bibir: [sk, f ? camp(sk, '#c4283c', .85) : camp(sk, '#8e2e22', .62)], rongga: ['#4a0f14', '#4a0f14'], gigi: ['#fffaf0', '#fffaf0'], lidah: ['#e0606a', '#e0606a'],
     rambut: [hc, hc], alis: [gelap(hc, terang ? .72 : .62), hc], baju: [top.c, top.c2 || top.c], celana: [bot.c, camp(bot.c, '#ffffff', .3)], karet: [putih ? '#dfe5ea' : '#fbf7ee', putih ? '#7aa0b8' : sc], sepatu: [sc, putih ? '#cfd8de' : shoe.open || shoe.tall ? sc : geser(sc, .47)],
     bingkai: ['#1c1a20', '#1c1a20'], sklera: ['#fbf8f3', L.eye || '#6b3a1c'], pupil: ['#0b0706', '#0b0706'], kilau: ['#ffffff', '#ffffff'], aksen: ['#c8321e', '#c8321e'], celemek: [L.apron || '#e8e2d0', L.apron || '#e8e2d0'], putih: ['#f4f6f8', '#f4f6f8'], logam: ['#c8ced6', '#c8ced6'], emas: ['#e8b93a', '#e8b93a'], gelap: ['#22242c', '#22242c'], lidahsepatu: [putih ? '#e8edf0' : camp(sc, '#ffd24a', .7), '#ffffff'], topi: ['#ffffff', '#ffffff'] };
-  return PERAN.map(k => P[k].map(col));
+  return PERAN.map(k => (P[k] || P.putih).map(col)); // peran ikan dan alat pancing diwarnai di models.js
 }
 // tambahin satu bagian ke pembangun g. ubah(p, tanda) menggeser titik, bobot(x, y, z, tanda, w) balikin tulang
 export function pasang(g, nama, hi, pal, ubah, bobot, warna) {
