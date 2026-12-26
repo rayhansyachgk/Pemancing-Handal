@@ -32,6 +32,11 @@ Tambahkan `#uji` di alamat buat mode tes: loop gambar berhenti dan fungsi permai
 - `js/world.js` tanah, sungai, danau, laut, langit, cuaca, tanaman
 - `js/town.js` bangunan kampung dan kota, dermaga, titik interaksi
 - `js/char.js` karakter dan animasi
+- `js/sculpt.js`: pemahat bentuk halus (SDF jadi mesh)
+- `js/body.js`: kepala, rambut, baju, dan sepatu karakter
+- `js/cloth.js`: bahan kain, kulit, rambut, dan mata
+- `js/nature.js`: pohon, rumput, bunga, dan batu
+- `js/vehicle.js`: bodi kendaraan dan hewan
 - `js/models.js` ikan, joran, kendaraan, perahu, hewan
 - `js/audio.js` musik dan efek suara
 - `js/life.js` jadwal warga, quest, lomba, cerita, rumah

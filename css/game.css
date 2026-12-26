@@ -156,3 +156,7 @@ body.pnl #touch{visibility:hidden}body.pnl .hint,body.pnl .keys,body.pnl .eq{vis
 body.pnl:has(.side) .lb{visibility:hidden}
 @media(max-width:620px) and (orientation:portrait){#touch{bottom:36px}#touch .p{right:12px;top:140px}#touch .b{right:12px;top:192px}#touch #tbk{top:244px;margin-right:0!important}#touch #tmp{top:296px;margin-right:0!important}body.tc .eq{left:8px;right:8px;transform:none;max-width:none;flex-wrap:nowrap;justify-content:center}body.tc .chip{flex:0 0 auto}body.tc .chip:first-child{flex:0 1 auto;overflow:hidden;min-width:60px}body.tc .fs{bottom:232px}body.tc .hint{top:56%}body.tc .spd{bottom:250px}}
 .tb{overflow-x:auto;scrollbar-width:none}.tb button{flex:0 0 auto;white-space:nowrap}
+body:has(#panel:not([hidden])) #hud{opacity:0}
+body:has(#pop .ctc) #hud .lb,body:has(#pop .ctc) #hud .lboard{opacity:0;transition:opacity .2s}
+@media(orientation:portrait){#menu{justify-content:flex-end;padding-bottom:max(6vh,env(safe-area-inset-bottom))}}
+.sg button{padding-inline:6px;flex:1 0 auto}

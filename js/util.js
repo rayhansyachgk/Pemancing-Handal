@@ -37,6 +37,17 @@ const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternio
 const cache = new Map();
 const geo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 
+// kotak bersudut tumpul: tiap pojok jadi 3 titik, normalnya menyebar jadi tepinya kelihatan membulat
+function softBox(w, h, d, r) {
+  const g = new THREE.BufferGeometry(), p = [], n = [], ix = [], id = {}, H = [w / 2, h / 2, d / 2], k = .25;
+  for (let a = 0; a < 3; a++) for (const s of [-1, 1]) for (const u of [-1, 1]) for (const v of [-1, 1]) { const b = (a + 1) % 3, c = (a + 2) % 3, q = [0, 0, 0], m = [0, 0, 0]; q[a] = s * H[a]; q[b] = u * (H[b] - r); q[c] = v * (H[c] - r); m[a] = s; m[b] = u * k; m[c] = v * k; const l = Math.hypot(...m), key = [0, 0, 0]; key[a] = s; key[b] = u; key[c] = v; id[a + '' + key] = p.length / 3; p.push(...q); n.push(m[0] / l, m[1] / l, m[2] / l); }
+  const V = (a, x, y, z) => id[a + '' + [x, y, z]], tri = (i, j, l) => { const A = i * 3, B = j * 3, C = l * 3, ux = p[B] - p[A], uy = p[B + 1] - p[A + 1], uz = p[B + 2] - p[A + 2], vx = p[C] - p[A], vy = p[C + 1] - p[A + 1], vz = p[C + 2] - p[A + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (nx * (n[A] + n[B] + n[C]) + ny * (n[A + 1] + n[B + 1] + n[C + 1]) + nz * (n[A + 2] + n[B + 2] + n[C + 2]) < 0) ix.push(i, l, j); else ix.push(i, j, l); }, quad = (a, b, c, e) => { tri(a, b, c); tri(b, e, c); };
+  const at = (a, s, b, u, c, v) => { const q = [0, 0, 0]; q[a] = s; q[b] = u; q[c] = v; return q; };
+  for (let a = 0; a < 3; a++) for (const s of [-1, 1]) { const b = (a + 1) % 3, c = (a + 2) % 3; quad(V(a, ...at(a, s, b, -1, c, -1)), V(a, ...at(a, s, b, 1, c, -1)), V(a, ...at(a, s, b, -1, c, 1)), V(a, ...at(a, s, b, 1, c, 1))); for (const u of [-1, 1]) quad(V(a, ...at(a, s, b, u, c, -1)), V(b, ...at(a, s, b, u, c, -1)), V(a, ...at(a, s, b, u, c, 1)), V(b, ...at(a, s, b, u, c, 1))); }
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) tri(V(0, x, y, z), V(1, x, y, z), V(2, x, y, z));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(ix); return g;
+}
+
 // Penyusun geometri: semua bentuk digabung jadi satu mesh supaya ringan.
 export class GB {
   constructor(skin = false) { this.p = []; this.n = []; this.c = []; this.i = []; this.t = []; this.skin = skin; this.si = []; this.sw = []; this.base = new THREE.Matrix4(); this.bone = 0; this.mat = 0; this.uv = null; }
@@ -60,7 +71,9 @@ export class GB {
   }
   m(x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) { return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(sx, sy, sz)); }
   // kotak: y = sisi bawah
-  box(x, y, z, w, h, d, color, o = {}) { return this.add(geo('box', () => new THREE.BoxGeometry(1, 1, 1)), color, this.m(x, o.c ? y : y + h / 2, z, w, h, d, o.rx, o.ry, o.rz), { ao: .16, ...o }); }
+  box(x, y, z, w, h, d, color, o = {}) {
+    const mn = Math.min(w, h, d), r = o.r ?? (o.ao === 0 ? 0 : Math.min(.09, mn * .26)); if (r > .03) { const g = softBox(w, h, d, Math.min(r, mn * .49)); this.add(g, color, this.m(x, o.c ? y : y + h / 2, z, 1, 1, 1, o.rx, o.ry, o.rz), { ao: .16, ...o }); return this; }
+    return this.add(geo('box', () => new THREE.BoxGeometry(1, 1, 1)), color, this.m(x, o.c ? y : y + h / 2, z, w, h, d, o.rx, o.ry, o.rz), { ao: .16, ...o }); }
   cyl(x, y, z, r0, r1, h, color, o = {}) { const k = Math.round(r1 / Math.max(r0, 1e-4) * 50) / 50, seg = o.seg || 10, top = r0 < 1e-4; return this.add(geo(`c${top ? 'x' : k}_${seg}_${o.open ? 1 : 0}`, () => new THREE.CylinderGeometry(top ? 1 : k, top ? 0 : 1, 1, seg, 1, !!o.open)), color, this.m(x, o.c ? y : y + h / 2, z, top ? r1 : r0, h, top ? r1 : r0, o.rx, o.ry, o.rz), o); }
   sph(x, y, z, rx, ry, rz, color, o = {}) { const s = o.seg || 10; return this.add(geo('s' + s, () => new THREE.SphereGeometry(1, s, Math.max(4, Math.round(s * .7)))), color, this.m(x, y, z, rx, ry, rz, o.rx, o.ry, o.rz), o); }
   ico(x, y, z, rx, ry, rz, color, o = {}) { const d = o.d ?? 1; return this.add(geo('i' + d, () => new THREE.IcosahedronGeometry(1, d)), color, this.m(x, y, z, rx, ry, rz, o.rx, o.ry, o.rz), o); }
@@ -84,7 +97,7 @@ export class GB {
   poly(pts, color, o = {}) { const g = new THREE.BufferGeometry(), p = []; for (let i = 1; i < pts.length - 1; i++) p.push(...pts[0], ...pts[i], ...pts[i + 1]); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return this.add(g, color, new THREE.Matrix4(), o); }
   // atap Jepang dengan ujung melengkung. (x,z) pusat, y tinggi talang
   roof(x, y, z, w, d, h, color, o = {}) {
-    const ov = o.over ?? .8, curve = o.curve ?? .35, W = w / 2 + ov, D = d / 2 + ov, seg = 6, hip = o.hip ?? 0, T = .16;
+    const ov = o.over ?? .8, curve = o.curve ?? .35, W = w / 2 + ov, D = d / 2 + ov, seg = 6, hip = o.hip ?? 0, T = .26;
     const side = (sg, dy) => { const rows = []; for (let i = 0; i <= seg; i++) { const t = i / seg, r = []; for (let j = 0; j <= 8; j++) { const u = j / 8 * 2 - 1, hw = W - hip * t * W; r.push([x + u * hw, y + h * Math.pow(t, 1.25) + curve * Math.pow(Math.abs(u), 3) * (1 - t) + dy, z + sg * D * (1 - t)]); } rows.push(r); } return sg > 0 ? rows : rows.map(r => r.slice().reverse()); };
     for (const s of [1, -1]) { this.grid(side(s, T), color, { mat: 4 }); const u = side(s, 0).map(r => r.slice().reverse()); this.grid(u, o.under || '#6b4a33', { mat: 1 }); }
     for (const s of [1, -1]) {
@@ -92,8 +105,8 @@ export class GB {
       else { const X = x + s * (W - ov), up = []; for (let i = -8; i <= 8; i++) { const zz = i / 8 * d / 2, t = 1 - Math.abs(zz) / D; up.push([X, y + h * Math.pow(t, 1.25) + .06, z + zz]); } for (let i = 0; i < 16; i++) { const A = up[i], C = up[i + 1], q = [[X, y, A[2]], A, C, [X, y, C[2]]]; this.poly(s > 0 ? q : q.reverse(), o.wall || '#efe6d3', { mat: 5 }); }
         for (const q of [1, -1]) this.rod([x + s * W, y + .08 + curve, z + q * D], [x + s * W, y + h + .08, z], .09, .09, o.trim || '#5a3d2a'); }
     }
-    this.cyl(x, y + h + T, z, .16, .16, W * 2 * (1 - hip) + .3, o.ridge || color, { c: 1, rz: Math.PI / 2, seg: 8, mat: 4 });
-    for (const s of [1, -1]) this.sph(x + s * (W * (1 - hip) + .12), y + h + T + .08, z, .2, .26, .2, o.ridge || color, { seg: 6 });
+    this.cyl(x, y + h + T, z, .2, .2, W * 2 * (1 - hip) + .3, o.ridge || color, { c: 1, rz: Math.PI / 2, seg: 8, mat: 4 });
+    for (const s of [1, -1]) this.sph(x + s * (W * (1 - hip) + .12), y + h + T + .08, z, .28, .34, .28, o.ridge || color, { seg: 9 });
     return this;
   }
   // tabung bercincin untuk badan/lengan/kaki. rings: {x,y,z,rx,rz,c,w:[tulang,bobot,...],e}
@@ -138,15 +151,15 @@ const TEXGLSL = `
 float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float surf(vec3 p,vec3 n,float m){vec3 a=abs(n);vec2 q=a.y>a.x&&a.y>a.z?p.xz:(a.x>a.z?p.zy:p.xy);
- if(m<.5)return 1.;
- if(m<1.5){float pl=floor(q.x*3.2);float g=vn(vec2(q.x*34.,q.y*1.8+pl*7.));float s=smoothstep(.0,.06,fract(q.x*3.2))*smoothstep(1.,.94,fract(q.x*3.2));return (.8+.32*g)*(.72+.28*s)*(.93+.14*h21(vec2(pl,3.)));}
+ if(m<.5||m>6.5)return 1.;
+ if(m<1.5){float pl=floor(q.x*2.6);float g=vn(vec2(q.x*13.,q.y*1.1+pl*7.));float f=fract(q.x*2.6);float s=smoothstep(.0,.09,f)*smoothstep(1.,.91,f);return (.86+.24*g)*(.7+.3*s)*(1.+.1*smoothstep(.12,.2,f)*smoothstep(.3,.2,f))*(.92+.16*h21(vec2(pl,3.)));}
  if(m<2.5){vec2 c=q*vec2(1.6,2.4);c.x+=.5*mod(floor(c.y),2.);vec2 f=fract(c);float e=smoothstep(0.,.1,f.x)*smoothstep(1.,.9,f.x)*smoothstep(0.,.13,f.y)*smoothstep(1.,.87,f.y);return (.66+.34*e)*(.82+.3*vn(q*9.))*(.88+.24*h21(floor(c)));}
  if(m<3.5){vec2 w=sin(q*420.);return .95+.05*w.x*w.y*clamp(1.-fwidth(q.x+q.y)*260.,0.,1.)+.06*(vn(q*22.)-.5);}
- if(m<4.5){float r=fract(p.y*3.1+.0);float s=.5+.5*sin(q.x*13.);return (.7+.3*smoothstep(0.,.35,r))*(.82+.22*s)*(.9+.2*vn(q*3.));}
+ if(m<4.5){float r=fract(p.y*2.6);float s=.5+.5*sin(q.x*9.);return (.62+.42*smoothstep(0.,.4,r))*(.72+.36*s)*(.94+.12*vn(q*2.));}
  return .9+.16*vn(q*2.5)*vn(q*14.+3.)+.04*vn(q*40.);
 }`;
 export function surfaceMat(o = {}) {
-  const skinned = o.skin, m = new THREE.MeshLambertMaterial({ vertexColors: true, side: o.two ? THREE.DoubleSide : THREE.FrontSide });
+  const skinned = o.skin, m = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: o.shine || 34, specular: '#ffffff', side: o.two ? THREE.DoubleSide : THREE.FrontSide });
   m.onBeforeCompile = s => {
     s.uniforms.uSnow = U.snow; s.uniforms.uWet = U.wet; s.uniforms.uNight = U.night;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aMat;varying float vM;varying vec3 vP;varying vec3 vNw;varying vec3 vV;')
@@ -155,7 +168,8 @@ export function surfaceMat(o = {}) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vM;varying vec3 vP;varying vec3 vNw;varying vec3 vV;uniform float uSnow;uniform float uWet;uniform float uNight;\n' + TEXGLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
  diffuseColor.rgb*=surf(vP,vNw,floor(vM+.5));` + (o.snow === false || skinned ? '' : ` diffuseColor.rgb*=1.-.22*uWet*step(.4,vNw.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.96),uSnow*smoothstep(.45,.75,vNw.y+.12*vn(vP.xz*2.)));`))
-      .replace('#include <opaque_fragment>', `float rim=pow(1.-clamp(dot(normalize(vV),normalize(vNormal)),0.,1.),3.);outgoingLight+=diffuseColor.rgb*rim*${skinned ? '.55' : '.12'}*(1.-.6*uNight);\n#include <opaque_fragment>`);
+      .replace('#include <specularmap_fragment>', `float sm=floor(vM+.5);float specularStrength=sm<.5?.2:sm<1.5?.09:sm<2.5?.05:sm<3.5?.03:sm<4.5?.26:sm>6.5?.75:.03;specularStrength*=1.+2.*uWet;`)
+      .replace('#include <opaque_fragment>', `float rim=pow(1.-clamp(dot(normalize(vV),normalize(vNormal)),0.,1.),3.);${skinned ? '' : 'if(vM>6.5){vec3 rf=reflect(normalize(vP-cameraPosition),normalize(vNw));float sk=smoothstep(-.05,.9,rf.y);outgoingLight+=(vec3(.5,.62,.75)*sk+.25*smoothstep(.62,.7,rf.y))*(.12+.5*rim)*(1.-.8*uNight);}'}outgoingLight+=diffuseColor.rgb*rim*${skinned ? '.55' : '.2'}*(1.-.6*uNight);\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'surf' + (skinned ? 1 : 0) + (o.snow === false ? 1 : 0);
   return m;

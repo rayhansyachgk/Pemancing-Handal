@@ -1,7 +1,7 @@
 // Karakter: satu mesh berkulit tulang, bentuknya dari body.js, geraknya diatur di sini.
 import * as THREE from 'three';
 import { clamp, lerp, smooth, damp, TAU } from './util.js';
-import { charGeo, B, D, shoulder, topOf, botOf } from './body.js';
+import { charGeo, B, D, shoulder, topOf, botOf, farGeo } from './body.js';
 import { clothMat } from './cloth.js';
 
 export { B };
@@ -14,21 +14,23 @@ export const warm = L => { const k = JSON.stringify(L) + false; if (!gcache.has(
 export class Char {
   constructor(look, hi = false) { this.hi = hi; this.group = new THREE.Group(); this.tgt = new Float32Array(N * 3); this.cur = new Float32Array(N * 3); this.off = [0, 0, 0]; this.offC = [0, 0, 0]; this.t = Math.random() * 10; this.ph = 0; this.anim = 'idle'; this.speed = 0; this.k = 12; this.blink = 2; this.lookY = 0; this.setLook(look); }
   setLook(L) {
-    this.look = L; if (this.mesh) { this.group.remove(this.mesh); if (this.own) this.mesh.geometry.dispose(); }
+    this.look = L; if (this.mesh) { this.group.remove(this.mesh); if (this.own) { this.geo.userData.far?.dispose(); this.geo.dispose(); } }
     const f = L.g === 'f', W = L.w || 1, sw = shoulder(L), hx = D.HX * Math.sqrt(W), ax = D.AX * Math.sqrt(W), sp = Math.sin(D.PHI), cp = Math.cos(D.PHI), a = (s, t) => [s * (sw + t * sp), D.SY - t * cp, 0];
     const defs = [...BIND, [...a(1, 0), 2], [...a(1, D.UA), 5], [...a(1, D.UA + D.FA), 6], [...a(-1, 0), 2], [...a(-1, D.UA), 8], [...a(-1, D.UA + D.FA), 9], [hx, D.HY, 0, 0], [(hx + ax) / 2, D.KY, 0, 11], [ax, D.AY, 0, 12], [-hx, D.HY, 0, 0], [-(hx + ax) / 2, D.KY, 0, 14], [-ax, D.AY, 0, 15], [0, D.EY, D.EZ, 4], [0, D.HC + .06, -.17, 4], [0, D.HC - .094, .15, 4], [0, D.HC + .085, .15, 4]];
     // lengan dipahat terbuka 34 derajat, jadi tulangnya diputar segitu waktu dipasang
     const inv = [new THREE.Quaternion(), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, D.PHI)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -D.PHI))]; this.bones = defs.map(() => new THREE.Bone()); defs.forEach((d, i) => { const p = d[3] < 0 ? [0, 0, 0] : defs[d[3]], v = new THREE.Vector3(d[0] - p[0], d[1] - p[1], d[2] - p[2]); if (i === 6 || i === 7) v.applyQuaternion(inv[2]); if (i === 9 || i === 10) v.applyQuaternion(inv[1]); this.bones[i].position.copy(v); if (i === 5) this.bones[i].quaternion.copy(inv[1]); if (i === 8) this.bones[i].quaternion.copy(inv[2]); if (d[3] >= 0) this.bones[d[3]].add(this.bones[i]); }); this.rest = this.bones.map(b => b.position.clone());
     const hi = !!this.hi, key = JSON.stringify(L) + hi; let geo = gcache.get(key); this.own = false; if (!geo) { geo = charGeo(L, hi); if (gcache.size < 90) gcache.set(key, geo); else this.own = true; }
-    const m = new THREE.SkinnedMesh(geo, clothMat(topOf(L), botOf(L), hi)); m.add(this.bones[0]); this.bones[0].updateMatrixWorld(true); m.bind(new THREE.Skeleton(this.bones), new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; this.mesh = m; const s = (L.h || 1) * (f ? .975 : 1) * SC; m.scale.setScalar(s); this.hs = L.kid ? 1.12 : (L.age || 0) > .3 ? .93 : 1; this.bones[4].scale.setScalar(this.hs); this.scale = s; this.smile = L.age > .55 ? .55 : [1, .85, .62][(L.name ? 0 : JSON.stringify(L).length) % 3]; if (hi) this.smile = 1; this.group.add(m);
+    this.geo = geo; this.isFar = false; const m = new THREE.SkinnedMesh(geo, clothMat(topOf(L), botOf(L), hi)); m.add(this.bones[0]); this.bones[0].updateMatrixWorld(true); m.bind(new THREE.Skeleton(this.bones), new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .7, 0), 1.5); this.mesh = m; const s = (L.h || 1) * (f ? .975 : 1) * SC; m.scale.setScalar(s); this.hs = L.kid ? 1.12 : (L.age || 0) > .3 ? .93 : 1; this.bones[4].scale.setScalar(this.hs); this.scale = s; this.smile = L.age > .55 ? .55 : [1, .85, .62][(L.name ? 0 : JSON.stringify(L).length) % 3]; if (hi) this.smile = 1; this.group.add(m);
   }
+  // dari jauh pakai bentuk ringan dan tanpa bayangan
+  lod() { if (this.hi || (this.lc = (this.lc || 0) + 1) % 10 !== 1) return; const e = this.group.matrixWorld.elements, d = Math.hypot(e[12] - Char.eye.x, e[13] - Char.eye.y, e[14] - Char.eye.z), far = d > (this.isFar ? 13 : 15), m = this.mesh; if (far !== !!this.isFar || m.geometry === undefined) { this.isFar = far; if (far && !this.geo.userData.far) this.geo.userData.far = farGeo(this.geo); m.geometry = far ? this.geo.userData.far : this.geo; } m.castShadow = d < 40; m.visible = d < 130; }
   hand(s = 'R', out = new THREE.Vector3()) { return this.bones[s === 'R' ? B.haR : B.haL].getWorldPosition(out).add(_v.set(0, -.05, 0)); }
   set(b, x = 0, y = 0, z = 0) { const i = b * 3; this.tgt[i] = x; this.tgt[i + 1] = y; this.tgt[i + 2] = z; }
   play(a, once = 0) { if (this.anim !== a) { this.anim = a; this.at = 0; } this.once = once; }
   // kedip, senyum, dan alis
   face(dt) { const t = this.t, a = this.anim, S = Math.sin, happy = a === 'cheer' || a === 'show' || a === 'wave'; const bl = this.blink < .16 ? S(clamp(this.blink / .16) * Math.PI) : 0; this.bones[B.eyes].rotation.x = Math.max(bl * 1.16, a === 'eat' || a === 'pray' || a === 'bow' ? 1.05 : happy ? .22 : a === 'sad' ? .4 : 0); let m = this.smile; if (a === 'talk') m = .35 + .75 * Math.abs(S(t * 9) * S(t * 5.3 + 1)); if (happy) m = 1.2; if (a === 'sad') m = .1; if (a === 'eat') m = .3 + .5 * Math.abs(S(t * 8)); if (a === 'reel' || a === 'strike') m = .5; this.mo = damp(this.mo ?? m, m, 16, dt); this.bones[B.mouth].scale.set(.92 + .1 * this.mo, Math.max(.07, this.mo), 1); const br = happy ? .01 : a === 'talk' ? .004 * S(t * 2.3) : a === 'reel' || a === 'strike' ? -.007 : 0; this.br = damp(this.br || 0, br, 10, dt); this.bones[B.brow].position.y = this.rest[B.brow].y + this.br; }
   update(dt) {
-    this.t += dt; this.at = (this.at || 0) + dt; const T = this.tgt, t = this.t, S = Math.sin, a = this.anim, L = this.look; T.fill(0); const o = this.off; o[0] = o[1] = o[2] = 0; const br = S(t * 1.7) * .02; let k = this.k;
+    this.lod(); this.t += dt; this.at = (this.at || 0) + dt; const T = this.tgt, t = this.t, S = Math.sin, a = this.anim, L = this.look; T.fill(0); const o = this.off; o[0] = o[1] = o[2] = 0; const br = S(t * 1.7) * .02; let k = this.k;
     const old = (L.age || 0) > .85 ? .22 : 0; if (this.once && this.at > this.once) { this.once = 0; this.anim = this.speed > .1 ? 'walk' : 'idle'; }
     const arms = (lx, lz, le, rx, rz, re, ly = 0, ry = 0) => { if (lx > -.6 && Math.abs(lz) < .15) lz += .1; if (rx > -.6 && Math.abs(rz) < .15) rz -= .1; this.set(B.uaL, lx, ly, lz); this.set(B.faL, le); this.set(B.uaR, rx, ry, rz); this.set(B.faR, re); };
     if (a === 'idle' || a === 'talk' || a === 'work') { this.set(B.spine, br + old); this.set(B.chest, br); this.set(B.head, -old - br, S(t * .37) * .18 + this.lookY, S(t * .5) * .03); arms(.02 + br, .1, -.18, .02 + br, -.1, -.18); this.set(B.hip, 0, 0, S(t * .6) * .015); this.set(B.thL, 0, 0, .04); this.set(B.thR, 0, 0, -.04);
@@ -58,3 +60,4 @@ export class Char {
   }
 }
 const _v = new THREE.Vector3();
+Char.eye = new THREE.Vector3();
