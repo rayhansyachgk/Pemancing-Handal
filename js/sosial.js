@@ -28,7 +28,7 @@ export class Sosial {
   // identitas tetap untuk orang yang nggak punya nama di cerita
   diri(id, look, kota) { const h = hashStr(id), g = look.g === 'f' ? 'f' : 'm', n = NM[g][h % NM[g].length]; return { n: look.kid ? n : `${n} ${KEL[(h >>> 5) % KEL.length]}`, pg: n, kid: look.kid, kota }; }
   sifat(id) { return TETAP[id] || SIFAT[hashStr(id + 'sf') % SIFAT.length]; }
-  mood(id) { const S = G.S, o = S.npc[id]; if (o?.mr === S.day) return 'marah'; if (id === 'ibu') return 'senang'; const h = hour(), p = h < 12 ? 0 : h < 17 ? 1 : 2, v = hashStr(id + S.day + '-' + p) % 100, s = this.sifat(id); const b = s === 'galak' ? [58, 68, 92] : s === 'ramah' || s === 'kocak' ? [6, 16, 50] : [12, 28, 72]; return v < b[0] ? 'marah' : v < b[1] ? 'capek' : v < b[2] ? 'biasa' : 'senang'; }
+  mood(id) { const S = G.S, o = S.npc[id]; if (o?.mr === S.day || G.paksa?.marah) return 'marah'; if (id === 'ibu') return 'senang'; const h = hour(), p = h < 12 ? 0 : h < 17 ? 1 : 2, v = hashStr(id + S.day + '-' + p) % 100, s = this.sifat(id); const b = s === 'galak' ? [58, 68, 92] : s === 'ramah' || s === 'kocak' ? [6, 16, 50] : [12, 28, 72]; return v < b[0] ? 'marah' : v < b[1] ? 'capek' : v < b[2] ? 'biasa' : 'senang'; }
   isi(id, u) { const S = G.S, o = S.npc[id] ||= { f: 0 }; if (!NI[id] && !o.nm) { o.nm = u.n; o.ct = u.kota ? 1 : 0; } return o; }
   // semua orang di dekat pemain
   semua(P, r) {

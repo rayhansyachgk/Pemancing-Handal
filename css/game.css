@@ -198,3 +198,8 @@ body.foto #hud,body.foto #touch,body.foto #bub{visibility:hidden!important}body.
 
 /* kartu hasil pancingan: bersihin layar biar ikannya kelihatan */
 @media(orientation:portrait){body.hsl #hud,body.hsl #touch{opacity:0;pointer-events:none}#hud,#touch{transition:opacity .25s}}
+
+/* Menu Tes */
+.tes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 14px}.tes .btn{min-height:44px;padding:8px 10px;font-size:14px;line-height:1.2;white-space:normal}.tes.ik .btn{display:flex;align-items:center;gap:8px;text-align:left;justify-content:flex-start}.tes.ik svg{width:48px;height:28px;flex:none}
+#touch #tts{font-size:12px;background:var(--gold);color:var(--ink);border-color:#fff}
+@media(max-width:620px) and (orientation:portrait){#touch #tts{top:348px;margin-right:0!important}.tes{grid-template-columns:1fr 1fr}}
