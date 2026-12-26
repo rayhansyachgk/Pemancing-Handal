@@ -154,6 +154,13 @@ export class World {
     let u = dx * c.c - dz * c.s, v = dx * c.s + dz * c.c; const W = c.w + rad, D = c.d + rad;
     if (Math.abs(u) < W && Math.abs(v) < D) { if (W - Math.abs(u) < D - Math.abs(v)) u = Math.sign(u || 1) * W; else v = Math.sign(v || 1) * D; p.x = c.x + u * c.c + v * c.s; p.z = c.z - u * c.s + v * c.c; }
   }
+  // kedalaman air yang kebuka. Nol kalau di atasnya ada dermaga, jembatan, batu, atau perahu
+  airBuka(x, z, m = .3) {
+    const d = this.depth(x, z); if (d <= 0) return d; const y = this.waterY(x, z);
+    for (const [i, j] of [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]]) if (this.ground(x + i, z + j) > this.hAt(x + i, z + j) + .25) return 0;
+    const a = this.col.get(this.key(x, z)); if (a) for (const c of a) { if (y + .3 < c.y0 || y - .1 > c.y1) continue; const dx = x - c.x, dz = z - c.z; if (c.r ? Math.hypot(dx, dz) < c.r + m : Math.abs(dx * c.c - dz * c.s) < c.w + m && Math.abs(dx * c.s + dz * c.c) < c.d + m) return 0; }
+    return d;
+  }
   solidAt(x, y, z) { const a = this.col.get(this.key(x, z)); if (a) for (const c of a) { if (y > c.y1 || y < c.y0 || (c.r && c.r < .6)) continue; const dx = x - c.x, dz = z - c.z; if (c.r ? Math.hypot(dx, dz) < c.r : Math.abs(dx * c.c - dz * c.s) < c.w + .15 && Math.abs(dx * c.s + dz * c.c) < c.d + .15) return true; } return false; }
 
   makeColors() {
