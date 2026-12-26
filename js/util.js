@@ -112,10 +112,20 @@ export class GB {
     if (this.skin) { for (const v of si) this.si.push(v); for (const v of sw) this.sw.push(v); }
     for (const v of ix) this.i.push(v + off); return this;
   }
+  // mesh hasil pahatan. col: warna atau fungsi (x,y,z,i)=>Color, w: bobot tulang (x,y,z)=>[tulang,bobot,...]
+  raw(m, col, o = {}) {
+    const off = this.p.length / 3, fn = typeof col === 'function' ? col : null, k = o.ao ?? 1, cc = new THREE.Color(fn ? '#fff' : col), fw = typeof o.w === 'function' ? o.w : null, fm = typeof o.mat === 'function' ? o.mat : null, fl = !!o.mirror;
+    for (let i = 0; i < m.p.length; i += 3) {
+      const x = m.p[i], y = m.p[i + 1], z = m.p[i + 2]; _v.set(fl ? -x : x, y, z).applyMatrix4(this.base); this.p.push(_v.x, _v.y, _v.z); _n3.getNormalMatrix(this.base); _v.set(fl ? -m.n[i] : m.n[i], m.n[i + 1], m.n[i + 2]).applyMatrix3(_n3).normalize(); this.n.push(_v.x, _v.y, _v.z);
+      const c = fn ? fn(x, y, z, i / 3) : cc, a = m.ao ? 1 - k * (1 - m.ao[i / 3]) : 1; this.c.push(c.r * a, c.g * a * (.94 + .06 * a), c.b * a * (.94 + .06 * a)); this.t.push(fm ? fm(x, y, z) : o.mat ?? this.mat);
+      if (this.skin) { const w = fw ? fw(fl ? -x : x, y, z) : o.w || [o.bone ?? this.bone, 1]; this.si.push(w[0], w[2] || 0, w[4] || 0, w[6] || 0); this.sw.push(w[1], w[3] || 0, w[5] || 0, w[7] || 0); }
+    }
+    for (let i = 0; i < m.ix.length; i += 3) if (fl) this.i.push(m.ix[i] + off, m.ix[i + 2] + off, m.ix[i + 1] + off); else this.i.push(m.ix[i] + off, m.ix[i + 1] + off, m.ix[i + 2] + off); return this;
+  }
   get empty() { return !this.p.length; }
   build() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aMat', new THREE.Float32BufferAttribute(this.t, 1));
-    if (this.skin) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4)); }
+    if (this.skin) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); for (let i = 0; i < this.sw.length; i += 4) { const w = this.sw[i] + this.sw[i + 1] + this.sw[i + 2] + this.sw[i + 3] || 1; for (let q = 0; q < 4; q++) this.sw[i + q] /= w; } g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4)); }
     g.setIndex(this.i); g.computeBoundingSphere(); return g;
   }
 }

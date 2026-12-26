@@ -10,7 +10,7 @@ import { Audio } from './audio.js';
 
 const ZONE = { kali: 1, hulu: 1, danau: 1, kanal: 1, gunung: 1, pantai: 2, laut: 2, lepas: 3 };
 export class Player {
-  constructor(scene, world, town) { this.scene = scene; this.w = world; this.town = town; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.ry = 0; this.vy = 0; this.mode = 'foot'; this.char = new Char({ g: 'm', skin: '#efc09a', hair: 'spiky', hc: '#4a2e20', top: 'kaos', bottom: 'pendek', hat: 'tidak', shoes: 'sandal' }); scene.add(this.char.group); this.car = null; this.boat = null; this.cv = 0; this.air = 0; this.dd = 4; this.shk = 0; }
+  constructor(scene, world, town) { this.scene = scene; this.w = world; this.town = town; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.ry = 0; this.vy = 0; this.mode = 'foot'; this.char = new Char({ g: 'm', skin: '#efc09a', hair: 'spiky', hc: '#4a2e20', top: 'kaos', bottom: 'pendek', hat: 'tidak', shoes: 'sandal' }, true); scene.add(this.char.group); this.car = null; this.boat = null; this.cv = 0; this.air = 0; this.dd = 4; this.shk = 0; }
   dress() { this.char.setLook({ ...G.S.look }); }
   place(x, z, ry = 0) { this.leave(); this.pos.set(x, this.w.ground(x, z, 1e9), z); this.vel.set(0, 0, 0); this.vy = 0; this.ry = ry; this.mode = 'foot'; this.sync(); }
   sync() { const g = this.char.group; if (g.parent !== this.scene) this.scene.add(g); g.position.copy(this.pos); g.rotation.set(0, this.ry, 0); }
