@@ -31,6 +31,9 @@ Tambahkan `#uji` di alamat buat mode tes: loop gambar berhenti dan fungsi permai
 - `js/data.js` ikan, umpan, joran, toko, warga, cerita, lomba, festival
 - `js/world.js` tanah, sungai, danau, laut, langit, cuaca, tanaman
 - `js/town.js` bangunan kampung dan kota, dermaga, titik interaksi
+- `js/ramai.js` rumah tambahan, kios, lalu lintas, pengunjung, dan hewan
+- `js/peta.js` peta penuh, pencari rute, dan panah penunjuk jalan
+- `js/umur.js` tahap umur dan bentuk badan pemain per level (anak 1, remaja 8, dewasa 20, tua 50)
 - `js/char.js` karakter dan animasi
 - `js/sculpt.js`: pemahat bentuk halus (SDF jadi mesh)
 - `js/body.js`: kepala, rambut, baju, dan sepatu karakter

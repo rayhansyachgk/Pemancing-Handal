@@ -100,7 +100,7 @@ export class Town {
     // === DERMAGA DANAU ===
     { const x = LAKE.x; let z = 14; while (W.hAt(x, z) > .35 && z < 70) z += .5; this.dock(x, z - 3, 30, 0, 3, .75); this.lakeDock = [x, z + 24]; this.boatSpot = { danau: [x + 5, z + 18, Math.PI / 2] }; this.shop('perahu', x - 12, z - 15, 0, 'SEWA PERAHU KENJI', '貸しボート', '#1f7a8a', (g, gl, w, d, b) => { for (let i = 0; i < 4; i++) { g.tor(w * .3, b + 1 + i * .02, -d / 2 + .3 + i * .1, .4, .11, i % 2 ? '#f4f4f0' : '#ff5a2a'); g.rod([-w * .4 + i * .3, b, -d / 2 + .9], [-w * .4 + i * .3, b + 2.3, -d / 2 + .5], .035, .035, '#d9a364'); } }); this.act(x, z + 20, 3.4, 'Naik perahu', 'boat:danau'); this.pts.danau = [x + 9, z - 6]; for (const q of [0, 1]) this.toro(x - 3 + q * 6, z - 5); }
     // dermaga pantai kampung
-    { const x = -330; let z = 255; while (W.hAt(x, z) > .3 && z < 380) z += .5; this.dock(x, z - 4, 34, 0, 3, .95); this.boatSpot.pantai = [x + 5.5, z + 24, Math.PI / 2]; this.act(x, z + 24, 3.4, 'Naik perahu', 'boat:pantai'); this.pts.pantai = [x + 8, z - 8]; for (let i = 0; i < 3; i++) this.crate(x - 5 - i * 1.4, z - 7 + r()); this.lampPost(x - 2.4, z - 5); }
+    { const x = -330; let z = 255; while (W.hAt(x, z) > .3 && z < 380) z += .5; this.dock(x, z - 4, 34, 0, 3, .95); this.boatSpot.pantai = [x + 5.5, z + 33, 0]; this.act(x, z + 24, 3.4, 'Naik perahu', 'boat:pantai'); this.pts.pantai = [x + 8, z - 8]; for (let i = 0; i < 3; i++) this.crate(x - 5 - i * 1.4, z - 7 + r()); this.lampPost(x - 2.4, z - 5); }
     { let x = GUNUNG.x, z = GUNUNG.z + 64; while (W.hAt(x, z) > GUNUNG.y + .4 && z > GUNUNG.z) z -= .5; this.dock(x, z + 2, 14, Math.PI, 2.6, GUNUNG.y + .7); this.pts.gunung = [x - 6, z + 7]; this.house(x + 20, z + 22, Math.PI, { w: 7, d: 5.5, roof: '#d0643c' }); this.lampPost(x + 2.6, z + 4); }
     this.pts.kali = [-332, -62]; this.pts.jembatan = [-326, 22]; this.pts.hulu = [-310, -285]; this.bench(-331, -70, Math.PI / 2); this.toro(-331, -80); this.jembatanKayu(-315, -249, -273, 3);
     // mercusuar
@@ -129,7 +129,7 @@ export class Town {
 
   // hiasan kecil: disimpan per petak kecil dan cuma digambar kalau dekat
   det(x, z, ry, f, y = null) { const k = Math.floor(x / 42) + ',' + Math.floor(z / 42); this.dets ||= new Map(); if (!this.dets.has(k)) this.dets.set(k, new GB()); const g = this.dets.get(k); g.at(x, y ?? this.w.hAt(x, z), z, ry); f(g); }
-  cull(e, R) { if ((this.cn = (this.cn || 0) + 1) % 12 !== 1) return; for (const d of this.detM) d.m.visible = Math.hypot(d.x - e.x, d.z - e.z) < R; }
+  cull(e, R) { if ((this.cn = (this.cn || 0) + 1) % 12 !== 1) return; for (const d of this.detM) d.m.visible = Math.hypot(d.x - e.x, d.z - e.z) < R; const V = this.w.viewDist || 1e4; for (const m of this.cellM) { const b = m.geometry.boundingSphere || (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere); m.visible = Math.hypot(b.center.x - e.x, b.center.z - e.z) - b.radius < V; } }
 
   // === KOTA ===
   *city(r) {
@@ -146,7 +146,7 @@ export class Town {
     // dermaga beton
     this.put(230, 262.5, 0, g => { g.box(0, -11, 0, 322, 11.1, 14, '#d8d3c6', { mat: 2 }); for (let i = 0; i < 30; i++) { if (Math.abs(230 - 155 + i * 10.6 - 285) < 11) continue; g.cyl(-155 + i * 10.6, .1, 6.2, .2, .28, .5, '#2e3238', { seg: 10 }); } g.box(0, .1, 6.8, 322, .12, .25, '#e8c238'); }, y); W.addPlat(177, 262.5, 218, 14, y + .1); W.addPlat(342, 262.5, -44, 14, y + .1);
     this.put(285, 262.5, 0, g => { g.box(0, -.4, 0, 20, .54, 14, asph, { ao: 0 }); g.box(0, -4, 7.02, 16, 6.2, .1, '#16222a', { ao: 0 }); }, y); W.addPlat(285, 262.5, 20, 14, y + .1); 
-    this.dock(165, 268, 40, 0, 4, 1.25); this.dock(210, 268, 40, 0, 4, 1.25); for (const x of [165, 210]) { this.put(x, 267.5, 0, g => { for (let i = 0; i < 6; i++) g.box(0, 1.25 + i * .33, .9 - i * .32 + .4, 3.6, .33, .4, '#9ea19c'); }, 0); W.addPlat(x, 268.6, 4, 3, 2.4, 0, -.75); } this.boatSpot.kota = [172, 292, Math.PI / 2]; this.act(165, 296, 4, 'Naik perahu', 'boat:kota'); this.pts.laut = [185, 258]; this.pts.dermaga = [120, 258];
+    this.dock(165, 268, 40, 0, 4, 1.25); this.dock(210, 268, 40, 0, 4, 1.25); for (const x of [165, 210]) { this.put(x, 267.5, 0, g => { for (let i = 0; i < 6; i++) g.box(0, 1.25 + i * .33, .9 - i * .32 + .4, 3.6, .33, .4, '#9ea19c'); }, 0); W.addPlat(x, 268.6, 4, 3, 2.4, 0, -.75); } this.boatSpot.kota = [172, 297, 0]; this.act(165, 296, 4, 'Naik perahu', 'boat:kota'); this.pts.laut = [185, 258]; this.pts.dermaga = [120, 258];
     yield ['Menggelar jalan kota', .82];
     // toko kota di jalan utama z=112
     const rodsC = (g, gl, w, d, b) => { for (let i = 0; i < 12; i++) g.rod([w * .1 + .28 * i - .6, b, -d / 2 + 1.6], [w * .1 + .28 * i - .6, b + 2.4, -d / 2 + 1.3], .03, .008, ['#ffc400', '#ff2d78', '#26e0ff', '#e2401f', '#1a4fd8'][i % 5]); for (let k = 0; k < 3; k++) for (let i = 0; i < 9; i++) g.box(-w / 2 + .8 + i * (w - 1.6) / 8, b + .66 + k * .7, -d / 2 + .5, .34, .34, .34, ['#20242c', '#ff2d78', '#26e0ff', '#f2f4f7'][(i + k) % 4]); gl.box(0, b + 2.7, -d / 2 + .15, w * .6, .1, .05, '#26e0ff'); };
