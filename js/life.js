@@ -130,7 +130,7 @@ export class Room {
 
 // === CERITA ===
 export class Story {
-  get cur() { return STORY[G.S.story]; }
+  get cur() { return STORY[Math.min(G.S.story, STORY.length - 1)]; }
   // progres langkah saat ini sebagai teks
   prog() { const g = this.cur?.goal, S = G.S; if (!g) return ''; if (g.money) return `${rp(Math.min(S.money, g.money))} / ${rp(g.money)}`; if (g.equip) return `${S.prog.equip || 0} / ${g.equip}`; return ''; }
   target() { const c = this.cur; if (!c?.at) return null; const T = G.town.pts; const at = c.at; if (c.goal.talkTo) { const p = G.life.people[c.goal.talkTo]; if (p?.on) return [p.pos.x, p.pos.z]; } if (at === 'laut') return [330, 820]; if (at === 'kali') return T.kali; return T[at] || null; }

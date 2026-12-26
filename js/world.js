@@ -348,7 +348,7 @@ float v3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
     const sc = C('#9db8ff').lerp(C('#fff0d6'), day).lerp(C('#ff9a4a'), gold * .75); S.sunC.value.copy(sc).multiplyScalar(day * (1 - oc * .85));
     const L = el > -.06 ? U.sunDir.value : S.moon.value; const inten = el > -.06 ? 3.1 * smooth(-.06, .25, el) * (1 - oc * .66) : .85 * (1 - oc * .5);
     this.sun.color.copy(sc); this.sun.intensity = inten; const sr = this.shR, tx = 2 * sr / 2048; const fx = Math.round(focus.x / tx / 8) * tx * 8, fz = Math.round(focus.z / tx / 8) * tx * 8; this.sun.target.position.set(fx, focus.y, fz); this.sun.position.set(fx, focus.y, fz).addScaledVector(L, 200);
-    this.hemi.color.copy(C('#5a78b8').lerp(C('#cfe6ff'), day)); this.hemi.groundColor.copy(C('#26304a').lerp(C('#8a9468'), day).lerp(C('#dfe8f0'), U.snow.value * .4 * day)); this.hemi.intensity = lerp(1.45, 1.6, day) * (1 + oc * .2);
+    this.hemi.color.copy(C('#7d98d0').lerp(C('#cfe6ff'), day)); this.hemi.groundColor.copy(C('#4a5474').lerp(C('#8a9468'), day).lerp(C('#dfe8f0'), U.snow.value * .4 * day)); this.hemi.intensity = lerp(1.75, 1.6, day) * (1 + oc * .2);
     const f = this.scene.fog; f.color.copy(hor).lerp(zen, .12); const vd = this.viewDist || 700, mist = 1 - .45 * oc - .25 * gold * (hour < 12 ? 1 : .2) - .15 * w.rain; f.near = vd * .12 * mist; f.far = vd * mist; this.fogR.value.set(f.near, f.far); this.litU.value = lerp(.16, 1, day) * (1 - oc * .3);
     this.rainU.value = this.rn; this.rain.visible = this.rn > .03; this.rain.material.uniforms.a.value = this.rn; this.seaAmp = this.ampU.value = .28 + .3 * this.rn + .1 * cl; this.iceU.value = U.snow.value;
     this.water.position.set(focus.x, 0, focus.z); this.day = day; this.gold = gold;

@@ -11,6 +11,21 @@ npx http-server -c-1 .
 
 lalu buka alamat yang muncul di browser.
 
+## Cara main
+| Tombol | Fungsi |
+| --- | --- |
+| WASD / Shift / Spasi | jalan, lari, lompat |
+| Mouse | putar kamera, klik kiri buat mancing |
+| F | tahan buat lempar kail, tekan pas pelampung tenggelam, tahan buat gulung |
+| E | ngobrol, masuk toko, naik perahu |
+| V | naik atau turun kendaraan |
+| B, J, M | tas, buku catatan, peta |
+| Esc | jeda |
+
+Di HP semua tombol muncul di layar. Simpanan ada 5 slot plus autosave, disimpan di browser.
+
+Tambahkan `#uji` di alamat buat mode tes: loop gambar berhenti dan fungsi permainan bisa dipanggil lewat `window.PH`.
+
 ## Isi
 - `index.html` halaman, gaya tampilan, dan wadah menu
 - `js/data.js` ikan, umpan, joran, toko, warga, cerita, lomba, festival
@@ -19,4 +34,9 @@ lalu buka alamat yang muncul di browser.
 - `js/char.js` karakter dan animasi
 - `js/models.js` ikan, joran, kendaraan, perahu, hewan
 - `js/audio.js` musik dan efek suara
+- `js/life.js` jadwal warga, quest, lomba, cerita, rumah
+- `js/fishing.js` mekanik mancing
+- `js/player.js` gerak, kendaraan, perahu, kamera
+- `js/ui.js`, `js/panels.js`, `js/studio.js` tampilan, toko, menu, pratinjau 3D
+- `js/main.js` loading, input, dan putaran utama
 - `test/` halaman untuk melihat model satu per satu
