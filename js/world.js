@@ -4,47 +4,54 @@ import { leafTex, makeTrees, grassGeo, flowerGeo } from './nature.js';
 import { clamp, lerp, smooth, noise, fbm, rng, GB, U, MAT, TAU, damp } from './util.js';
 
 export const X0 = -800, Z0 = -800, STEP = 2.5, N = 641, SIZE = 1600;
-export const LAKE = { x: -60, z: 200, a: 118, b: 84 }, GUNUNG = { x: 200, z: -430, r: 62, y: 24 }, CITY = { x0: 330, x1: 650, z0: 90, z1: 409, y: 3.2 }, CANAL = { x: 545, hw: 8, z0: 100 };
-export const COAST = x => 440 + 22 * noise(x * .008, 3.3) + 9 * noise(x * .03, 8.1);
+export const LAKE = { x: -165, z: 104, a: 88, b: 58 }, GUNUNG = { x: -80, z: -262, r: 62, y: 24 }, CITY = { x0: 70, x1: 390, z0: -50, z1: 269, y: 3.2 }, CANAL = { x: 285, hw: 8, z0: -40 };
+export const CITYX = [92, 155, 218, 340], CITYZ = [-22, 45, 112, 179, 244]; // sumbu jalan kota
+export const COAST = x => 300 + 22 * noise(x * .008, 3.3) + 9 * noise(x * .03, 8.1);
 const cat = (pts, st = 7) => { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal'); const n = Math.ceil(c.getLength() / st); return c.getSpacedPoints(n).map(v => [v.x, v.z]); };
 export const RIVERS = [
-  { hw: 8, p: cat([[-180, -830], [-225, -620], [-300, -440], [-285, -260], [-312, -90], [-290, 15], [-230, 110], [-150, 185]]) },
-  { hw: 8, p: cat([[30, 230], [78, 310], [60, 390], [72, 480]]) },
+  { hw: 8, p: cat([[-180, -830], [-225, -620], [-300, -440], [-285, -260], [-312, -90], [-290, 15], [-272, 52], [-232, 86]]) },
+  { hw: 8, p: cat([[-95, 126], [-46, 182], [-34, 250], [-28, 345]]) },
   { hw: 4.8, p: cat([[-830, -330], [-650, -275], [-500, -240], [-380, -258], [-288, -262]]) },
-  { hw: 6.2, p: cat([[-830, 120], [-660, 150], [-560, 215], [-500, 310], [-440, 400], [-420, 490]]) },
+  { hw: 6.2, p: cat([[-830, 110], [-690, 130], [-600, 160], [-545, 215], [-505, 280], [-485, 360]]) },
 ];
 export const ROADS = [
-  { t: 'aspal', hw: 3.6, p: cat([[-640, 26], [-540, 18], [-395, 18], [-335, 18], [-290, 15], [-240, 5], [-130, -12], [0, -10], [130, 40], [240, 110], [322, 180], [352, 180]], 6) },
+  { t: 'aspal', hw: 3.6, p: cat([[-640, 26], [-540, 18], [-395, 18], [-335, 18], [-290, 15], [-240, 5], [-165, -3], [-80, 0], [-10, 16], [48, 44], [74, 45], [92, 45]], 6) },
   { t: 'tanah', hw: 1.7, p: cat([[-470, 18], [-471, -40], [-468, -84], [-452, -128]], 5) },
-  { t: 'tanah', hw: 1.7, p: cat([[-60, -10], [-68, 40], [-60, 108]], 5) },
-  { t: 'tanah', hw: 1.7, p: cat([[-420, 20], [-405, 110], [-350, 240], [-300, 340], [-285, 425]], 6) },
-  { t: 'tanah', hw: 1.7, p: cat([[60, 8], [100, -110], [168, -250], [186, -352]], 6) },
+  { t: 'tanah', hw: 1.7, p: cat([[-165, -3], [-169, 14], [-165, 32]], 5) },
+  { t: 'tanah', hw: 1.7, p: cat([[-420, 20], [-412, 90], [-385, 160], [-348, 220], [-330, 282]], 6) },
+  { t: 'tanah', hw: 1.7, p: cat([[-96, 0], [-94, -44], [-114, -100], [-94, -184]], 6) },
   { t: 'tanah', hw: 1.5, p: cat([[-342, 18], [-338, -40], [-333, -78]], 5) },
   { t: 'tanah', hw: 1.5, p: cat([[-471, -40], [-520, -48], [-545, -60]], 5) },
+  { t: 'tanah', hw: 1.3, p: cat([[-536, -74], [-500, -76], [-471, -76], [-450, -78], [-425, -80], [-400, -82], [-378, -82], [-335, -78]], 5) },
+  { t: 'tanah', hw: 1.3, p: cat([[-471, -28], [-440, -26], [-425, -22], [-395, -20], [-375, -21], [-339, -20]], 5) },
+  { t: 'tanah', hw: 1.3, p: cat([[-546, 22], [-546, 38], [-500, 40], [-458, 39], [-414, 39], [-370, 39], [-340, 38], [-336, 22]], 5) },
+  { t: 'tanah', hw: 1.6, p: cat([[-428, 222], [-390, 226], [-347, 222], [-300, 226], [-262, 220]], 5) },
 ];
 function segDist(px, pz, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((px - a[0]) * dx + (pz - a[1]) * dz) / (dx * dx + dz * dz)); return [Math.hypot(px - a[0] - dx * t, pz - a[1] - dz * t), t]; }
 
 function baseH(x, z) {
   let h = 3.4 + 1.8 * fbm(x * .008, z * .008, 3);
   h += 17 * Math.pow(smooth(-.05, .7, fbm(x * .0048 + 5, z * .0048 + 2, 3)), 1.2) * smooth(1, .4, Math.exp(-(((x + 470) / 260) ** 2 + ((z + 40) / 190) ** 2)));
-  const rim = Math.max(smooth(-300, -760, z), smooth(600, 790, x) * smooth(330, 60, z), smooth(-640, -795, x) * smooth(380, 200, z));
+  const rim = Math.max(smooth(-290, -560, z), smooth(345, 520, x) * smooth(190, -80, z), smooth(-640, -795, x) * smooth(380, 200, z));
   const ridge = 1 - Math.abs(fbm(x * .0062 + 40, z * .0062, 4));
   h += rim * (22 + 105 * Math.pow(ridge, 3) + 30 * fbm(x * .02, z * .02, 3));
   // danau gunung
   const g = Math.hypot(x - GUNUNG.x, z - GUNUNG.z); h = lerp(GUNUNG.y + 1.7, h, smooth(75, 150, g));
   // kampung rata
   const v = Math.hypot((x + 468) / 215, (z + 40) / 128); h = lerp(3.2 + .25 * noise(x * .05, z * .05), h, smooth(.85, 1.25, v));
+  // tepi danau, jalan utama, dan kampung nelayan dibikin landai supaya rumahnya bisa rapat
+  h = lerp(3.3 + .3 * noise(x * .04, z * .04), h, smooth(.82, 1.3, Math.hypot((x + 125) / 235, (z - 34) / 98))); h = lerp(3.2, h, smooth(.8, 1.35, Math.hypot((x + 345) / 96, (z - 215) / 62)));
   // bukit kuil
   const s = Math.hypot(x + 450, z + 178); h += 9 * smooth(62, 16, s);
   // pantai
   const c = COAST(x), d = z - c; const sea = d < 0 ? -d * .045 : -Math.min(d * .055, 30);
   h = lerp(h, sea, smooth(-85, -18, d));
-  // pulau
-  const isl = (ix, iz, r, hh) => { const q = Math.hypot(x - ix, z - iz) + 9 * noise(x * .04, z * .04); if (q < r * 1.8) h = lerp(hh * (1 - q / r) + 1.2, h, smooth(r * .9, r * 1.8, q)); };
-  isl(-190, 690, 48, 12); isl(300, 730, 34, 16); isl(620, 640, 40, 9);
   // kota
   const ex = Math.max(CITY.x0 - x, x - CITY.x1, 0), ez = Math.max(CITY.z0 - z, 0), e = Math.hypot(ex, ez); if (z < CITY.z1 + 30) h = lerp(CITY.y, h, smooth(0, 46, e));
   if (x > CITY.x0 - 46 && x < CITY.x1 + 46) { const k = smooth(46, 0, ex); h = lerp(h, z < CITY.z1 ? Math.min(h, 99) : -7 - Math.min((z - CITY.z1) * .05, 18), k * smooth(CITY.z1 - 1, CITY.z1 + 4, z)); }
+  // pulau
+  const isl = (ix, iz, r, hh) => { const q = Math.hypot(x - ix, z - iz) + 9 * noise(x * .04, z * .04); if (q < r * 1.8) h = lerp(hh * (1 - q / r) + 1.2, h, smooth(r * .9, r * 1.8, q)); };
+  isl(-190, 550, 48, 12); isl(60, 590, 34, 16); isl(340, 500, 40, 9);
   return h;
 }
 
@@ -78,7 +85,7 @@ export class World {
       const rd = this.RD[k]; if (rd < 60 && h > -3) { const bank = clamp(5 + Math.max(0, h - 3) * .8, 5, 56); const bed = -.9 - 2.1 * smooth(0, -7, rd) - .35 * noise(x * .15, z * .15); const t = smooth(-1, bank, rd); h = Math.min(h, lerp(bed, h, t)); }
       const lx = (x - LAKE.x) / LAKE.a, lz = (z - LAKE.z) / LAKE.b, le = Math.hypot(lx, lz) + .07 * noise(x * .025, z * .025); if (le < 1.35) h = Math.min(h, lerp(le < 1 ? -.6 - 9.5 * smooth(1, .35, le) : lerp(-.6, 3.2, smooth(1, 1.1, le)), h, smooth(1.02, 1.32, le)));
       const g = Math.hypot(x - GUNUNG.x, z - GUNUNG.z) + 7 * noise(x * .04, z * .04); if (g < 90) h = Math.min(h, g < GUNUNG.r ? GUNUNG.y - .5 - 8 * smooth(GUNUNG.r, 20, g) : lerp(GUNUNG.y - .5, h, smooth(GUNUNG.r, GUNUNG.r + 14, g)));
-      if (Math.abs(x - CANAL.x) < CANAL.hw + 1.2 && z > CANAL.z0) h = -3.2;
+      if (Math.abs(x - CANAL.x) < CANAL.hw + 1.2 && z > CANAL.z0 && z < CITY.z1 + 8) h = -3.2;
       H[k] = h;
     }
     yield ['Mengisi danau', .44];
@@ -95,7 +102,7 @@ export class World {
   }
   waterY(x, z) { return Math.hypot(x - GUNUNG.x, z - GUNUNG.z) < GUNUNG.r + 16 ? GUNUNG.y : 0; }
   depth(x, z) { return this.waterY(x, z) - this.hAt(x, z); }
-  wave(x, z, t = U.time.value) { const a = this.seaAmp * smooth(455, 640, z); return a ? a * (Math.sin(x * .07 + t * .9) * .5 + Math.sin(z * .09 - t * 1.1) * .6 + Math.sin((x + z) * .045 + t * .6) * .7) : 0; }
+  wave(x, z, t = U.time.value) { const a = this.seaAmp * smooth(315, 500, z); return a ? a * (Math.sin(x * .07 + t * .9) * .5 + Math.sin(z * .09 - t * 1.1) * .6 + Math.sin((x + z) * .045 + t * .6) * .7) : 0; }
   habitat(x, z) {
     if (Math.hypot(x - GUNUNG.x, z - GUNUNG.z) < GUNUNG.r + 16) return 'gunung';
     if (Math.abs(x - CANAL.x) < CANAL.hw + 2 && z > CANAL.z0 && z < CITY.z1) return 'kanal';
@@ -225,7 +232,7 @@ void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hor,zen,pow(smoot
       vertexShader: `varying vec3 w;varying vec4 rp;uniform float time,amp,lvl;uniform mat4 rM;void main(){vec4 p=modelMatrix*vec4(position,1.);float a=lvl>1.?0.:amp*smoothstep(455.,640.,p.z);p.y+=a*(sin(p.x*.07+time*.9)*.5+sin(p.z*.09-time*1.1)*.6+sin((p.x+p.z)*.045+time*.6)*.7);w=p.xyz;rp=rM*p;gl_Position=projectionMatrix*viewMatrix*p;}`,
       fragmentShader: `varying vec3 w;varying vec4 rp;uniform sampler2D tD,tN,tR;uniform float time,lvl,night,amp,rain,useR,lit,ice;uniform vec3 zen,hor,sunC,sun,fogC;uniform vec2 fogR;uniform vec4 rip[8];
 float h1(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
-void main(){vec2 uv=(w.xz-vec2(${X0}.,${Z0}.))/${(N - 1) * STEP}.;uv=(uv*${N - 1}.+.5)/${N}.;bool inn=uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.;float bed=inn?texture2D(tD,uv).r*16.-12.:-12.;float dep=lvl>1.?clamp((66.-distance(w.xz,vec2(${GUNUNG.x}.,${GUNUNG.z}.)))*.16,0.,9.):w.y-bed;if(!inn&&w.z<380.)discard;
+void main(){vec2 uv=(w.xz-vec2(${X0}.,${Z0}.))/${(N - 1) * STEP}.;uv=(uv*${N - 1}.+.5)/${N}.;bool inn=uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.;float bed=inn?texture2D(tD,uv).r*16.-12.:-12.;float dep=lvl>1.?clamp((${GUNUNG.r + 4}.-distance(w.xz,vec2(${GUNUNG.x}.,${GUNUNG.z}.)))*.16,0.,9.):w.y-bed;if(!inn&&w.z<240.)discard;
  float sea=lvl>1.?0.:smoothstep(440.,600.,w.z);float far=distance(cameraPosition,w);
  vec2 a=texture2D(tN,w.xz*.035+time*vec2(.006,.012)).xy-.5,b=texture2D(tN,w.zx*.09+time*vec2(-.016,.011)).xy-.5,c=texture2D(tN,w.xz*.008+time*.002).xy-.5;
  float k=mix(.32,.75,sea)*(1.+rain*.5);vec2 d2=texture2D(tN,w.xz*.31+time*vec2(.03,-.022)).xy-.5;vec2 g=(a*1.1+b*.85+c*1.4+d2*.45*smoothstep(60.,4.,far))*k/(1.+far*.006);
@@ -282,14 +289,14 @@ void main(){vec2 uv=(w.xz-vec2(${X0}.,${Z0}.))/${(N - 1) * STEP}.;uv=(uv*${N - 1
     for (let i = 0; i < 26; i++) { const a = r() * TAU, d = r.range(22, 46), x = -450 + Math.cos(a) * d, z = -178 + Math.sin(a) * d; if (free(x, z)) add('sakura', x, z, r.range(1, 1.4)); }
     for (let i = 0; i < 40; i++) { const a = r() * TAU, x = LAKE.x + Math.cos(a) * (LAKE.a + r.range(12, 24)), z = LAKE.z + Math.sin(a) * (LAKE.b + r.range(12, 24)); if (free(x, z)) add(r() < .5 ? 'sakura' : 'matsu', x, z, r.range(.9, 1.3)); }
     // pohon peneduh di trotoar kota
-    for (const cx of [352, 415, 478, 600]) for (let z = 110; z < 392; z += 23) if (![118, 185, 252, 319, 384].some(h => Math.abs(h - z) < 9)) for (const s of [-1, 1]) if (!this.occupied(cx + s * 5.8, z, .1)) add(z % 46 < 23 ? 'sakura' : 'daun', cx + s * 5.8, z, r.range(.56, .68));
-    let tries = 0, made = 0; while (made < 5600 && tries++ < 42000) {
-      const x = r.range(-790, 790), z = r.range(-790, 435); if (!free(x, z)) continue; const h = this.hAt(x, z), f = fbm(x * .011 + 9, z * .011, 3); const vil = Math.hypot((x + 468) / 200, (z + 40) / 120) < 1; if (r() > smooth(-.35, .25, f) * (vil ? .16 : 1) + (h > 14 ? .55 : 0)) continue;
-      const q = r(); let id = h > 20 ? (q < .72 ? 'sugi' : q < .86 ? 'matsu' : 'daun') : z > 370 ? 'matsu' : f > .22 && x < -100 && q < .4 ? 'bambu' : q < .55 ? 'daun' : q < .72 ? 'sugi' : q < .84 ? 'sakura' : 'matsu'; if (h > 95) continue; add(id, x, z, r.range(.8, 1.5) * (h > 20 ? 1.2 : 1)); made++;
+    for (const cx of CITYX) for (let z = -30; z < 252; z += 23) if (!CITYZ.some(h => Math.abs(h - z) < 9)) for (const s of [-1, 1]) if (!this.occupied(cx + s * 5.8, z, .1)) add((z + 460) % 46 < 23 ? 'sakura' : 'daun', cx + s * 5.8, z, r.range(.56, .68));
+    let tries = 0, made = 0; while (made < 4300 && tries++ < 42000) {
+      const x = r.range(-790, 590), z = r.range(-650, 295); if (!free(x, z)) continue; const h = this.hAt(x, z), f = fbm(x * .011 + 9, z * .011, 3); const vil = Math.hypot((x + 468) / 200, (z + 40) / 120) < 1; if (r() > smooth(-.35, .25, f) * (vil ? .16 : 1) + (h > 14 ? .55 : 0)) continue;
+      const q = r(); let id = h > 20 ? (q < .72 ? 'sugi' : q < .86 ? 'matsu' : 'daun') : z > 230 ? 'matsu' : f > .22 && x < -100 && q < .4 ? 'bambu' : q < .55 ? 'daun' : q < .72 ? 'sugi' : q < .84 ? 'sakura' : 'matsu'; if (h > 95) continue; add(id, x, z, r.range(.8, 1.5) * (h > 20 ? 1.2 : 1)); made++;
     }
-    for (let i = 0; i < 2600; i++) { const x = r.range(-790, 790), z = r.range(-790, 430); if (free(x, z, 1)) add('semak', x, z, r.range(.5, 1.2)); }
-    for (let i = 0; i < 900; i++) { const x = r.range(-790, 790), z = r.range(-790, 430); const k = Math.round((z - Z0) / STEP) * N + Math.round((x - X0) / STEP); if (this.rdD[k] > 3 && this.pd[k] > 2 && !this.occupied(x, z, 2) && !(x > CITY.x0 - 6 && z > CITY.z0 - 6)) add('batu', x, z, r.range(.3, 1.6)); }
-    for (const rv of RIVERS) for (const p of rv.p) if (r() < .8 && !(p[0] > -330 && p[0] < -255 && p[1] > -5 && p[1] < 35)) { const s = r() < .5 ? -1 : 1, x = p[0] + s * (rv.hw + r.range(-2, 1.5)), z = p[1] + r.range(-3, 3); if (z < 420) add('batu', x, z, r.range(.35, 1.05)); }
+    for (let i = 0; i < 2300; i++) { const x = r.range(-740, 540), z = r.range(-560, 292); if (free(x, z, 1)) add('semak', x, z, r.range(.5, 1.2)); }
+    for (let i = 0; i < 700; i++) { const x = r.range(-740, 540), z = r.range(-560, 292); const k = Math.round((z - Z0) / STEP) * N + Math.round((x - X0) / STEP); if (this.rdD[k] > 3 && this.pd[k] > 2 && !this.occupied(x, z, 2) && !(x > CITY.x0 - 6 && z > CITY.z0 - 6)) add('batu', x, z, r.range(.3, 1.6)); }
+    for (const rv of RIVERS) for (const p of rv.p) if (r() < .8 && !(p[0] > -330 && p[0] < -255 && p[1] > -5 && p[1] < 35)) { const s = r() < .5 ? -1 : 1, x = p[0] + s * (rv.hw + r.range(-2, 1.5)), z = p[1] + r.range(-3, 3); if (z < 285) add('batu', x, z, r.range(.35, 1.05)); }
     for (const t of Object.values(T)) { const n = t.list.length; t.hm = new THREE.InstancedMesh(t.hi, t.mat, 420); t.lm = new THREE.InstancedMesh(t.lo, t.mat, Math.min(n, 2200)); for (const m of [t.hm, t.lm]) { m.frustumCulled = false; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3).fill(1), 3); m.count = 0; this.scene.add(m); } t.hm.castShadow = true; t.hm.receiveShadow = true; }
     this.makeGrass();
   }

@@ -1,6 +1,6 @@
 // Bodi kendaraan dan hewan gaya kartun, dipahat supaya gemuk dan mulus.
 import * as THREE from 'three';
-import { clamp, lerp, smooth } from './util.js';
+import { clamp, lerp, smooth, GB } from './util.js';
 import { sculpt, smin, smax, ell, rbox, cap, len } from './sculpt.js';
 
 export const GLOSS = 7;
@@ -54,4 +54,15 @@ export function petParts(cat, c, c2, B, H) {
   H.raw(sculpt(f, [-.2, -.15, -.15, .2, .2, .2], .015, o), (x, y, z) => { const m = smooth(.055, .035, len(x * .8, (y + .045) * 1.1, (z - .12) * .5)) + (cat ? 0 : smooth(.04, .02, len(Math.abs(x) - .05, y - .055) * 1.3) * smooth(0, .05, z)) + smooth(.2, .8, smooth(.09, .13, y) * smooth(0, .02, z) * .9); T.copy(A).lerp(D, clamp(m)); if (cat && z < .1 && y > .04) T.multiplyScalar(1 - .3 * smooth(.3, .8, Math.sin(x * 130))); return T; }, { mat: 3 });
   for (const s of [-1, 1]) { H.sph(s * .058, .012, .098, .03, .035, .018, '#2a1a12', { seg: 14, mat: GLOSS, ry: s * .45 }); H.sph(s * .058 + .009, .024, .115, .01, .011, .006, '#ffffff', { seg: 8, ry: s * .45 }); H.sph(s * .058 - .008, .002, .115, .005, .005, .004, '#ffffff', { seg: 6 }); H.sph(s * .092, -.03, .082, .02, .013, .01, '#ff9d8a', { seg: 8, ry: s * .8 }); pill(H, [0, -.057, cat ? .13 : .153], [s * .024, -.049, cat ? .127 : .148], .003, '#4a2a20'); if (cat) for (const y of [-.03, -.042]) H.rod([s * .05, y, .12], [s * .14, y + .012, .09], .0018, .001, '#ffffff'); }
   H.sph(0, -.028, cat ? .134 : .16, .014, .01, .009, cat ? '#ff8aa0' : '#2a1c18', { seg: 9, mat: GLOSS });
+}
+// mobil ringan buat lalu lintas dan yang parkir
+const KEI = { hw: .72, hl: 1.5, y0: .32, y1: .92, cz: -.16, l0: 1.16, l1: 1.0, lean: -.04, top: 1.68, tp: .1, r: .33, zf: .94, zb: -.94, ly: .68 }, SEDAN = { hw: .8, hl: 1.9, y0: .3, y1: .84, cz: -.18, l0: 1.0, l1: .66, lean: -.05, top: 1.4, tp: .16, r: .35, zf: 1.18, zb: -1.16, ly: .62 };
+export function mini(kind, C) {
+  const g = new GB(), p = kind === 'sedan' || kind === 'taksi' ? SEDAN : KEI, h = .13, bak = kind === 'bak', cz = bak ? .66 : p.cz, l0 = bak ? .6 : p.l0, l1 = bak ? .5 : p.l1, cy = (p.y1 + p.top) / 2 - .06, ch = (p.top - p.y1) / 2 + .14, my = (p.y0 + p.y1) / 2;
+  const cab = (x, y, z, o) => { const t = clamp((y - p.y1) / (p.top - p.y1)); return rbox(x / (1 - p.tp * t), y - cy, z - cz - p.lean * t, p.hw - .07 + o, ch + o, lerp(l0, l1, t) + o, .2); };
+  g.raw(sculpt((x, y, z) => { let d = rbox(x, y - my, z, p.hw, (p.y1 - p.y0) / 2, p.hl, .24); if (bak) d = smax(d, -rbox(x, y - 1, z + .72, p.hw - .1, .34, .7, .05), .04); d = smin(d, cab(x, y, z, 0), .08); for (const zw of [p.zf, p.zb]) d = smax(d, -Math.max(len(y - p.r, z - zw) - p.r - .05, p.hw - .25 - Math.abs(x)), .05); return d; }, [-p.hw - .15, p.y0 - .1, -p.hl - .15, p.hw + .15, p.top + .15, p.hl + .15], h, opt(h)), C, { mat: GLOSS, ao: .8 });
+  const wy = (p.y1 + p.top) / 2 + .02, wh = (p.top - p.y1) * .62, W = p.hw - .02; for (const s of [-1, 1]) for (const [a, b] of bak ? [[cz - .34, cz + .36]] : [[cz - l0 * .82, cz - .06], [cz + .06, cz + l0 * .72]]) g.box(s * W * .955, wy - wh / 2, (a + b) / 2, .07, wh, b - a, '#2b4252', { mat: GLOSS, ao: 0, r: .03 }); g.box(0, wy - wh / 2, cz + (l0 + l1) / 2 - .02, W * 1.6, wh, .07, '#2b4252', { mat: GLOSS, ao: 0, r: .03, rx: -.1 }); if (!bak) g.box(0, wy - wh / 2, cz - (l0 + l1) / 2 + .0, W * 1.6, wh, .07, '#2b4252', { mat: GLOSS, ao: 0, r: .03, rx: .1 });
+  for (const s of [-1, 1]) { g.sph(s * p.hw * .66, p.ly, p.hl - .02, .16, .16, .07, '#fff6d8', { seg: 10, mat: GLOSS }); g.sph(s * p.hw * .7, p.ly, -p.hl + .02, .12, .1, .05, '#ff4a38', { seg: 8, mat: GLOSS }); for (const z of [p.zf, p.zb]) { g.cyl(s * (p.hw - .1), p.r, z, p.r, p.r, .2, '#22262b', { c: 1, rz: Math.PI / 2, seg: 14 }); g.cyl(s * (p.hw - .04), p.r, z, p.r * .55, p.r * .55, .12, '#dfe5e9', { c: 1, rz: Math.PI / 2, seg: 10 }); } } g.box(0, p.y0, 0, p.hw * 1.5, .26, p.hl * 1.8, '#1c2126', { ao: 0 }); for (const e of [-1, 1]) g.box(0, p.y0 + .03, e * p.hl, p.hw * 1.6, .14, .12, '#dfe5e9', { r: .04 });
+  if (kind === 'taksi') g.box(0, p.top - .02, cz, .42, .16, .2, '#ffc21a', { r: .05 }); if (bak) for (const [x, z, c] of [[-.3, -.5, '#58bce0'], [.3, -.6, '#d9a566'], [0, -1.05, '#5fae4a']]) g.box(x, .82, z, .5, .4, .42, c, { r: .04 });
+  return g;
 }
