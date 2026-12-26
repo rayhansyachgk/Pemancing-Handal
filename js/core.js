@@ -1,6 +1,7 @@
 // Keadaan permainan, simpanan, dan aturan ekonomi.
 import { SEASONS, SEASON_DAYS, FI, RODS, WEAR, FEST, fishPrice, EQUIP, NI } from './data.js';
 import { rng, clamp, esc, rp } from './util.js';
+import { MAXLV, TAHAP, tahap } from './umur.js';
 import { Audio } from './audio.js';
 
 export const G = { S: null, mode: 'load', slot: null, set: null };
@@ -26,7 +27,7 @@ export const Save = {
 export function newState(name, look) {
   return { v: 2, name, look: { ...look, top: look.top || 'kaos', bottom: 'pendek', hat: 'tidak', shoes: 'sandal' }, money: 500, xp: 0, lv: 1, day: 1, t: 7 * 60, pos: null, bait: { 'cacing.polos.tidak': 12, 'adonan.polos.tidak': 6 }, cur: 'cacing.polos.tidak', rods: { bambu: 0 }, rod: 'bambu', wear: { top: ['kaos'], bottom: ['pendek'], hat: ['tidak'], shoes: ['sandal'] }, fish: [], food: {}, veg: {}, seed: { lobak: 2 }, buff: null, en: 100, cars: ['sepeda'], car: 'sepeda', boats: [], boat: null, rent: null, house: 0, eq: {}, aqua: [], dex: {}, npc: {}, quests: [], qlog: {}, story: 0, prog: {}, cups: {}, tro: [], won: 0, ent: 0, garden: Array(6).fill(null), pet: null, fame: 0, fest: {}, cday: {}, stat: { cast: 0, sold: 0, lost: 0, cook: 0 }, played: 0 };
 }
-export const xpNeed = l => Math.round(60 * Math.pow(l, 1.55));
+export const xpNeed = l => Math.round(150 * Math.pow(l, 1.4) / 10) * 10; // makin tinggi makin lama, puncaknya level 50
 export const season = (d = G.S.day) => Math.floor((d - 1) / SEASON_DAYS) % 5;
 export const sday = (d = G.S.day) => (d - 1) % SEASON_DAYS + 1;
 export const year = (d = G.S.day) => Math.floor((d - 1) / (SEASON_DAYS * 5)) + 1;
@@ -39,7 +40,7 @@ export const cap = () => 12 + 8 * (G.S.eq.kulkas || 0);
 export const maxEn = () => 100 + 20 * (G.S.eq.kasur || 0);
 export function money(n, why) { G.S.money = Math.max(0, G.S.money + n); G.ui?.hud(true); if (n > 0) Audio.fx('coin'); if (why) G.ui?.toast(`${n >= 0 ? '+' : '-'}${rp(Math.abs(n))} ${why}`, n >= 0 ? 'good' : ''); }
 export function pay(n) { if (G.S.money < n) { Audio.fx('err'); G.ui.toast('Uangnya kurang. Butuh ' + rp(n) + '.', 'bad'); return false; } G.S.money -= n; Audio.fx('buy'); G.ui.hud(true); return true; }
-export function xp(n) { const S = G.S; S.xp += Math.round(n * (1 + .05 * (S.eq.dekor || 0))); let up = 0; while (S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; up++; } if (up) { S.en = maxEn(); Audio.fx('level'); G.ui.banner('Naik level ' + S.lv, 'Energi penuh. Lomba yang lebih besar terbuka.'); } G.ui.hud(true); }
+export function xp(n) { const S = G.S; S.xp += Math.round(n * (1 + .05 * (S.eq.dekor || 0))); const t0 = tahap(S.lv); let up = 0; while (S.lv < MAXLV && S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; up++; } if (S.lv >= MAXLV) S.xp = 0; if (up) { S.en = maxEn(); Audio.fx('level'); const t = tahap(S.lv), T = TAHAP[t]; if (t !== t0) { Audio.fx('rare'); G.ui.banner('Sekarang kamu ' + T.n, `Level ${S.lv}. ${T.t}`); } else G.ui.banner('Naik level ' + S.lv, S.lv >= MAXLV ? 'Level puncak.' : 'Energi penuh. Badanmu tambah tinggi sedikit.'); G.player?.grow(t !== t0); } G.ui.hud(true); }
 export function energy(n) { G.S.en = clamp(G.S.en + n, 0, maxEn()); }
 export const buff = id => { const b = G.S.buff; return b && b.until > G.S.day * 1440 + G.S.t && (b.id === id || b.id === 'juara'); };
 export const hearts = id => { const f = G.S.npc[id]?.f || 0; return [3, 8, 15, 25, 40].filter(v => f >= v).length; };

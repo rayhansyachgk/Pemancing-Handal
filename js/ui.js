@@ -2,6 +2,7 @@
 import { FI, RAR, HAB, SEASONS, BASE, AROMA, RODS, CTYPE, NI, baitName, CARS, BOATS } from './data.js';
 import { clamp, lerp, rp, kg, esc, U } from './util.js';
 import { G, xpNeed, season, sday, year, clock, weather, maxEn, cap, fest, SLOTS } from './core.js';
+import { MAXLV, TAHAP, tahap } from './umur.js';
 import { Audio } from './audio.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -35,14 +36,14 @@ export const heartsHTML = n => `<span class="ht" aria-label="${n} dari 5 hati">$
 export class UI {
   constructor() {
     this.open = false; this.hudT = 0; this.sig = ''; const h = this.h = $('#hud');
-    h.innerHTML = `<div class="lvl"><div class="lv dg"><span><small>LV</small><b id="hlv"></b></span></div><div class="nm"><span id="hnm"></span><div class="xb"><i id="hxp"></i></div><div class="xb e"><i id="hen"></i></div><span class="mo" id="hmo"></span></div></div>
+    h.innerHTML = `<div class="lvl"><button class="lv dg" aria-label="Buka profil"><span><small>LV</small><b id="hlv"></b></span></button><div class="nm"><span id="hnm"></span><em id="hth"></em><div class="xb"><i id="hxp"></i></div><div class="xb e"><i id="hen"></i></div><span class="mo" id="hmo"></span></div></div>
 <div class="obj" id="hob"></div><div class="mm" id="hmm"><button class="mb" aria-label="Buka peta penuh"><canvas width="264" height="264"></canvas><i>${ic('big')}</i></button><div class="dt"><b id="hck"></b><span id="hdt"></span></div></div><div class="eq" id="heq"></div><div class="hint" id="hhi"></div><div class="keys" id="hky"></div><div class="spd dg" id="hsp" hidden></div><div class="fs" id="hfs" hidden></div><div class="lb" id="hlb" hidden></div><div class="xh" id="hxh" hidden></div>`;
-    for (const k of ['hlv', 'hnm', 'hxp', 'hen', 'hmo', 'hob', 'hmm', 'hck', 'hdt', 'heq', 'hhi', 'hky', 'hsp', 'hfs', 'hlb', 'hxh']) this[k] = $('#' + k); this.mc = $('canvas', this.hmm).getContext('2d'); $('.mb', this.hmm).onclick = () => { $('.mb', this.hmm).blur(); G.openMap?.(); };
+    for (const k of ['hlv', 'hnm', 'hth', 'hxp', 'hen', 'hmo', 'hob', 'hmm', 'hck', 'hdt', 'heq', 'hhi', 'hky', 'hsp', 'hfs', 'hlb', 'hxh']) this[k] = $('#' + k); this.mc = $('canvas', this.hmm).getContext('2d'); $('.lv', h).onclick = () => { $('.lv', h).blur(); G.openProfil?.(); }; $('.mb', this.hmm).onclick = () => { $('.mb', this.hmm).blur(); G.openMap?.(); };
     $('#dlg').addEventListener('click', e => { if (!e.target.closest('button')) this.dlgNext(); });
   }
   // === HUD ===
   hud() {
-    const S = G.S; if (!S) return; this.hlv.textContent = S.lv; this.hnm.textContent = S.name; this.hxp.style.width = S.xp / xpNeed(S.lv) * 100 + '%'; this.hen.style.width = S.en / maxEn() * 100 + '%'; this.hmo.textContent = rp(S.money);
+    const S = G.S; if (!S) return; this.hlv.textContent = S.lv; this.hnm.textContent = S.name; this.hth.textContent = TAHAP[tahap(S.lv)].n; this.hxp.style.width = (S.lv >= MAXLV ? 1 : S.xp / xpNeed(S.lv)) * 100 + '%'; this.hen.style.width = S.en / maxEn() * 100 + '%'; this.hmo.textContent = rp(S.money);
     const c = G.story?.cur, pr = G.story?.prog() || ''; let o = c ? `<b>${esc(c.t)}</b>${esc(c.txt)}${pr ? ' <strong>' + pr + '</strong>' : ''}` : ''; for (const q of S.quests.slice(0, 3)) { const r = G.life?.done(q), n = q.k === 'ikan' ? ` ${S.fish.filter(f => f.id === q.f).length}/${q.n}` : q.k === 'tangkap' ? ` ${q.c}/${q.n}` : ''; o += `<div>${r && q.k !== 'antar' ? 'Lapor ke ' + esc(NI[q.by].n) : esc(q.t)}${n}</div>`; } this.hob.innerHTML = o + '<div class="nv" id="hnv" hidden></div>'; this.hnv = $('#hnv'); this.navi(); this.hob.hidden = !o || !!G.contest;
     const b = S.cur.split('.'), n = S.bait[S.cur] || 0; this.heq.innerHTML = `<span class="chip"><i style="background:${RODS[S.rod].c[0]}"></i>${esc(RODS[S.rod].n)}${S.rods[S.rod] ? ' +' + S.rods[S.rod] : ''}</span><span class="chip ${n < 3 ? 'w' : ''}"><i style="background:${b[1] === 'polos' ? BASE[b[0]].c : AROMA[b[1]].c}"></i>${esc(baitName(S.cur))} x${n}</span><span class="chip ${S.fish.length >= cap() ? 'w' : ''}">${ic('fish')}${S.fish.length}/${cap()}</span>`;
   }

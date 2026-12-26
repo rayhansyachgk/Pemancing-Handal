@@ -5,13 +5,16 @@ import { clamp, lerp, damp, dampAng, angDiff, smooth, dist2, U, TAU } from './ut
 import { Char } from './char.js';
 import { carMesh, boatMesh } from './models.js';
 import { COAST, CITY } from './world.js';
+import { tumbuh } from './umur.js';
 import { G, energy, ev } from './core.js';
 import { Audio } from './audio.js';
 
 const ZONE = { kali: 1, hulu: 1, danau: 1, kanal: 1, gunung: 1, pantai: 2, laut: 2, lepas: 3 };
 export class Player {
   constructor(scene, world, town) { this.scene = scene; this.w = world; this.town = town; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.ry = 0; this.vy = 0; this.mode = 'foot'; this.char = new Char({ g: 'm', skin: '#efc09a', hair: 'spiky', hc: '#4a2e20', top: 'kaos', bottom: 'pendek', hat: 'tidak', shoes: 'sandal' }, true); scene.add(this.char.group); this.car = null; this.boat = null; this.cv = 0; this.air = 0; this.dd = 4; this.shk = 0; }
-  dress() { this.char.setLook({ ...G.S.look }); }
+  dress() { this.char.setLook(tumbuh(G.S.look, G.S.lv)); }
+  // badan ikut tumbuh waktu naik level
+  grow(big) { setTimeout(() => { if (!G.S || G.mode !== 'play') return; this.dress(); if (big) { const p = this.char.group.getWorldPosition(new THREE.Vector3()); G.fx.hearts(p); if (this.mode === 'foot' && !G.fish.on && !G.contest) this.char.play('cheer', 2); } }, 350); }
   place(x, z, ry = 0) { this.leave(); this.pos.set(x, this.w.ground(x, z, 1e9), z); this.vel.set(0, 0, 0); this.vy = 0; this.ry = ry; this.mode = 'foot'; this.sync(); }
   sync() { const g = this.char.group; if (g.parent !== this.scene) this.scene.add(g); g.position.copy(this.pos); g.rotation.set(0, this.ry, 0); }
   // === kendaraan darat ===
@@ -73,7 +76,7 @@ export class Player {
   camera(cam, dt, snap) {
     const C = G.cam, W = this.w; let tx, ty, tz, D, fov = 58; if (G.cine) { const c = G.cine; cam.position.lerp(c.p, snap ? 1 : 1 - Math.exp(-(c.k || 2.5) * dt)); this.lk ||= c.l.clone(); this.lk.lerp(c.l, snap ? 1 : 1 - Math.exp(-(c.k || 2.5) * dt)); cam.lookAt(this.lk); if (cam.fov !== (c.fov || 45)) { cam.fov = c.fov || 45; cam.updateProjectionMatrix(); } this.cs = 1; return; }
     const p = this.pos; if (W.room) { const R = W.room; D = R.w > 10 ? 8.2 : 6.6; C.pitch = clamp(C.pitch, .3, 1.1); tx = lerp(R.x, p.x, .55); ty = R.y + .9; tz = lerp(R.z, p.z, .55); fov = 48; }
-    else { const f = G.fish.on ? (G.fish.st === 'show' ? 2.7 : G.fish.st === 'aim' ? 3.6 : 4.4) : 0; tx = p.x; ty = p.y + 1.45; tz = p.z; D = f || (C.zoom || 4.4); if (this.mode === 'car') { const c = this.car; D = (c.rad > 1.4 ? 6.4 : 4.6) + Math.abs(c.v) * .05; ty = p.y + (c.rad > 1.4 ? 1.7 : 1.35); fov = 58 + clamp(Math.abs(c.v) / 40) * 14; } if (this.mode === 'boat') { const b = this.boat; if (!f) { D = b.L * 1.15 + 3.2; ty = b.pos.y + 1.4 + b.L * .11; tx = b.pos.x; tz = b.pos.z; } else D = 4.6 + b.L * .12; fov = 58 + clamp(Math.abs(b.v) / 25) * 8; } if (G.fish.st === 'show') ty = p.y + 1.25; if (this.swim) ty = p.y + .7; }
+    else { const f = G.fish.on ? (G.fish.st === 'show' ? 2.7 : G.fish.st === 'aim' ? 3.6 : 4.4) : 0; tx = p.x; ty = p.y + clamp(this.char.top * .92, 1.15, 1.72); tz = p.z; D = f || (C.zoom || 4.4); if (this.mode === 'car') { const c = this.car; D = (c.rad > 1.4 ? 6.4 : 4.6) + Math.abs(c.v) * .05; ty = p.y + (c.rad > 1.4 ? 1.7 : 1.35); fov = 58 + clamp(Math.abs(c.v) / 40) * 14; } if (this.mode === 'boat') { const b = this.boat; if (!f) { D = b.L * 1.15 + 3.2; ty = b.pos.y + 1.4 + b.L * .11; tx = b.pos.x; tz = b.pos.z; } else D = 4.6 + b.L * .12; fov = 58 + clamp(Math.abs(b.v) / 25) * 8; } if (G.fish.st === 'show') ty = p.y + 1.25; if (this.swim) ty = p.y + .7; }
     if ((this.mode === 'car' || (this.mode === 'boat' && !this.anchor && !G.fish.on)) && (C.idle += dt) > 1.4) { const v = this.mode === 'car' ? this.car.v : this.boat.v; if (Math.abs(v) > 1) { C.yaw = dampAng(C.yaw, this.ry, 2.2, dt); C.pitch = damp(C.pitch, .24, 1, dt); } }
     let yaw = C.yaw, pit = C.pitch; if (G.fish.st === 'show') { this.sy = dampAng(this.sy ?? yaw, this.ry + Math.PI + .35, 5, dt); yaw = this.sy; pit = .12; } else if (G.fish.st === 'fight') { C.yaw = dampAng(C.yaw, this.ry, 1.8, dt); this.sy = null; } else this.sy = null;
     const k = snap || this.cs || dist2(tx, tz, this.tx ?? 1e9, this.tz ?? 1e9) > 25 ? 1 : 1 - Math.exp(-16 * dt); this.cs = 0; this.tx = lerp(this.tx ?? tx, tx, k); this.ty = lerp(this.ty ?? ty, ty, k === 1 ? 1 : 1 - Math.exp(-10 * dt)); this.tz = lerp(this.tz ?? tz, tz, k); const cp = Math.cos(pit), dx = -Math.sin(yaw) * cp, dy = Math.sin(pit), dz = -Math.cos(yaw) * cp, so = W.room || this.mode !== 'foot' ? 0 : G.fish.on && G.fish.st !== 'show' ? .75 : .32, rx = -Math.cos(yaw) * so, rz = Math.sin(yaw) * so; const X = this.tx + rx, Y = this.ty, Z = this.tz + rz; let d = D; if (!W.room) for (let t = .4; t <= D; t += .3) { const x = X + dx * t, y = Y + dy * t, z = Z + dz * t; if (W.hAt(x, z) + .3 > y || W.solidAt(x, y, z)) { d = Math.max(.7, t - .35); break; } } this.dd = k === 1 || d < this.dd ? (k === 1 ? d : damp(this.dd, d, 22, dt)) : damp(this.dd, d, 3.5, dt);

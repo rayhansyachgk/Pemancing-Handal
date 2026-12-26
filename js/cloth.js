@@ -11,7 +11,7 @@ function make(tex) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: 0 });
   m.onBeforeCompile = s => {
     s.uniforms.tCloth = { value: tex }; s.uniforms.uNight = U.night;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aMat;varying float vM;varying vec3 vP;varying vec3 vN0;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aMat;vP=position;vN0=normal;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aMat;attribute vec3 aP0;varying float vM;varying vec3 vP;varying vec3 vN0;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aMat;vP=aP0;vN0=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vM;varying vec3 vP;varying vec3 vN0;uniform sampler2D tCloth;uniform float uNight;float gM;float gR;' + GLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
  gM=floor(vM+.5);gR=.62;vec2 cq=abs(vN0.z)>abs(vN0.x)?vP.xy:vP.zy;

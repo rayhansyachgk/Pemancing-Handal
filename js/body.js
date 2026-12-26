@@ -38,9 +38,9 @@ function lock(g, pts, wid, thk, c, o = {}) {
 const tube = (g, pts, r, c, o = {}) => lock(g, pts, r, r, c, { prof: t => 1, seg: 5, mat: 0, n: 8, out: [0, 0, 1], ...o, v: (o.v || 0) + .1 });
 
 function face(g, L, hi) {
-  const t = ftype(L), f = L.g === 'f', old = (L.age || 0) > .55, F = headF(t), sk = col(L.skin), bl = sk.clone().lerp(col('#ff5a48'), f || L.kid ? .42 : .3), lid = sk.clone().multiplyScalar(.86).lerp(col('#c85a48'), .1), tmp = new THREE.Color();
+  const t = ftype(L), f = L.g === 'f', old = (L.age || 0) > .55, F = headF(t), sk = col(L.skin), bl = sk.clone().lerp(col('#ff5a48'), f || L.kid ? .42 : .3), lid = sk.clone().multiplyScalar(.86).lerp(col('#c85a48'), .1), tmp = new THREE.Color(), stub = col(L.hc || '#3a2a20').lerp(col('#5a5048'), .4);
   g.atM(new THREE.Matrix4().makeTranslation(0, HC, 0));
-  g.raw(headMesh(t, hi), (x, y, z) => { const a = Math.abs(x), k = z > 0 ? Math.exp(-(((a - .1) / .036) ** 2 + ((y + .066) / .027) ** 2)) : 0, n = z > .15 ? Math.exp(-((x / .024) ** 2 + ((y + .046) / .022) ** 2)) * .55 : 0; return tmp.copy(sk).lerp(bl, clamp(k + n)); }, { bone: B.head, mat: 6 });
+  g.raw(headMesh(t, hi), (x, y, z) => { const a = Math.abs(x), k = z > 0 ? Math.exp(-(((a - .1) / .036) ** 2 + ((y + .066) / .027) ** 2)) : 0, n = z > .15 ? Math.exp(-((x / .024) ** 2 + ((y + .046) / .022) ** 2)) * .55 : 0; tmp.copy(sk).lerp(bl, clamp(k * (L.stub ? .5 : 1) + n)); if (L.stub) tmp.lerp(stub, .3 * smooth(-.068, -.1, y - a * .22) * smooth(-.03, .06, z)); return tmp; }, { bone: B.head, mat: 6 });
   // telinga
   const ear = memo('ear' + hi, () => sculpt((x, y, z) => { let d = ell(x, y, z, .017, .046, .034); d = smax(d, -ell(x - .016, y - .004, z - .005, .012, .03, .02), .012); return smin(d, ell(x + .008, y + .02, z - .012, .014, .02, .016), .015); }, [-.03, -.06, -.05, .03, .06, .05], hi ? .0088 : .016)), eb = mixc(L.skin, '#ff5a48', .18);
   for (const s of [1, -1]) { g.atM(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, s * -.45, s * -.1)).setPosition(s * .174, HC - .028, -.004)); g.raw(ear, eb, { bone: B.head, mat: 6, mirror: s < 0 }); }
@@ -177,7 +177,17 @@ export function charGeo(L, hi = true) {
       if (shoe.tall) put('boot', (x, y, z) => { let d = smin(up(x, Math.min(y, .1), z), Math.max(len(x, z + .012) - lerp(.054, .074, clamp((y - .08) / .1)), .06 - y), .03); return Math.max(d, .03 - y, y - .225); }, [-.095, .02, -.11, .095, .24, .15], c, 11); else { put('shoe', up, [-.075, .02, -.1, .075, .125, .16], c, 11); put('toe', (x, y, z) => Math.max(up(x, y, z) - .0045, .088 - z + y * .3, .02 - y), [-.075, .02, .07, .075, .1, .17], wh ? '#e4ebf0' : '#ffffff', 11); put('tong', (x, y, z) => smax(Math.abs(up(x, y, z)) - .006, Math.max(Math.abs(x) - .02, .0 - z, y - .125), .006), [-.04, .04, -.01, .04, .135, .13], wh ? '#dfe7ec' : dark(c, .72), 3); for (let i = 0; i < 3; i++) { const z = .076 - i * .021, y = .088 + i * .0085; lock(g, [[-.026, y - .008, z], [0, y + .004, z + .004], [.026, y - .008, z]], 1, 1, '#ffffff', { prof: () => .0048, n: 5, seg: 6, bone: ft, mat: 3, out: [0, 1, 0] }); } g.tor(0, .112, -.016, .043, .0085, dark(c, .8).getStyle(), { rx: Math.PI / 2, bone: ft, mat: 3 }); if (bk === 'short' || bk === 'skirt') g.loft([{ y: .152, rx: .0425, c: '#ffffff', w: legW(s, .152) }, { y: .147, rx: .046, c: '#ffffff', w: legW(s, .147) }, { y: .1, rx: .042, c: '#f0f2f4', w: legW(s, .1) }], 16, { mat: 5 }); } }
     g.at();
   }
-  return g.build();
+  return bentuk(g.build(), L);
+}
+// ubah proporsi: kaki, badan, lengan, dan bahu dipanjangin sendiri-sendiri. aP0 nyimpen posisi asli buat motif kain
+export const naik = (y, bd) => { const a = .1, h = D.HY, s = SY; return y < a ? y : y < h ? a + (y - a) * bd.leg : a + (h - a) * bd.leg + (Math.min(y, s) - h) * bd.tor + Math.max(0, y - s); };
+function bentuk(g, L) {
+  const P = g.attributes.position, bd = L.bd; if (!bd) { g.setAttribute('aP0', P); return g; } g.setAttribute('aP0', P.clone()); const S = g.attributes.skinIndex, W = g.attributes.skinWeight, sw = shoulder(L), up = naik(SY, bd) - SY, isA = new Set([B.uaL, B.faL, B.haL, B.uaR, B.faR, B.haR]), isH = new Set([B.head, B.eyes, B.tail, B.mouth, B.brow]);
+  for (let i = 0; i < P.count; i++) {
+    let a = 0, h = 0, n = 0; for (let k = 0; k < 4; k++) { const w = W.getComponent(i, k), b = S.getComponent(i, k); n += w; if (isA.has(b)) a += w; else if (isH.has(b)) h += w; } a /= n || 1; h /= n || 1; const x = P.getX(i), y = P.getY(i), s = x < 0 ? -1 : 1, t = Math.max(0, (Math.abs(x) - sw) * sP - (y - SY) * cP) * (bd.arm - 1), wide = 1 + (bd.sho - 1) * smooth(.6, .84, y) * smooth(1.0, .93, y), ty = lerp(naik(y, bd), y + up, h), tx = lerp(x * wide, x, h);
+    P.setXYZ(i, lerp(tx, x + s * (t * sP + sw * (bd.sho - 1)), a), lerp(ty, y + up - t * cP, a), P.getZ(i) * lerp(1 + (bd.sho - 1) * .35 * smooth(.6, .84, y) * smooth(1, .93, y), 1, Math.max(a, h)));
+  }
+  g.computeBoundingSphere(); return g;
 }
 function posed(g, x, y, z, ry) { g.atM(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z)); return {}; }
 // versi ringan buat dilihat dari jauh: titik yang berdekatan digabung per bahan dan per tulang
