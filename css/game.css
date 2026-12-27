@@ -205,3 +205,12 @@ body.foto #hud,body.foto #touch,body.foto #bub{visibility:hidden!important}body.
 @media(max-width:620px) and (orientation:portrait){#touch #tts{top:348px;margin-right:0!important}.tes{grid-template-columns:1fr 1fr}}
 
 .it .fi{width:58px;height:40px;flex:none}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* cut scene */
+#adg{position:fixed;inset:0;z-index:65;cursor:pointer;touch-action:none}#adg[hidden]{display:none}body.adg #hud,body.adg #touch,body.adg #bub,body.adg .bl,body.adg #toast,body.adg #big{visibility:hidden}
+#adg .at,#adg .bw{position:absolute;left:0;right:0;height:var(--bar);background:#04141b;animation:adb .7s cubic-bezier(.2,.8,.3,1) both}#adg{--bar:max(7vh,44px)}#adg .at{top:0;transform-origin:top}#adg .bw{bottom:0;transform-origin:bottom}@keyframes adb{from{transform:scaleY(0)}}
+#adg .tx{position:absolute;left:0;right:0;bottom:calc(var(--bar) + 16px);padding:0 22px;text-align:center;color:#fff;opacity:0;pointer-events:none}#adg .tx.on{animation:adt .28s both}@keyframes adt{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#adg .tx b{display:inline-block;background:var(--torii);border-radius:999px;padding:2px 14px 3px;font-size:15px;margin-bottom:7px}#adg .tx p{margin:0 auto;max-width:34ch;font-weight:800;font-size:clamp(19px,2.5vw,26px);line-height:1.36;text-wrap:balance;-webkit-text-stroke:5px rgba(4,20,27,.82);paint-order:stroke fill}
+#adg .jd{position:absolute;left:24px;right:24px;top:calc(var(--bar) + 9vh);color:#fff;text-align:center;pointer-events:none;transition:opacity .2s}#adg .jd.of{opacity:0}#adg .jd small{display:block;font-weight:800;font-size:17px;color:var(--gold);-webkit-text-stroke:5px rgba(4,20,27,.75);paint-order:stroke fill;animation:adt .6s .5s both}#adg .jd b{display:block;font-size:clamp(34px,6.4vw,72px);line-height:1.16;font-weight:400;text-wrap:balance;-webkit-text-stroke:9px rgba(4,20,27,.75);paint-order:stroke fill;animation:adt .7s .65s both}
+#adg .lw{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(calc(var(--bar)/2 - 22px),env(safe-area-inset-top));min-height:44px;padding:0 18px;border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font:800 16px/1 inherit;font-family:inherit;cursor:pointer}#adg .lw:hover,#adg .lw:focus-visible{background:rgba(255,255,255,.32)}
+@media (prefers-reduced-motion:reduce){#adg *{animation-duration:.01s!important}}

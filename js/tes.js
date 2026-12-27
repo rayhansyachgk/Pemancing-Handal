@@ -9,7 +9,7 @@ import { PLACES } from './peta.js';
 import { fishSVG } from './ui.js';
 import { Audio } from './audio.js';
 
-const KUNCI = 'pemancing.sebelum-tes', TAB = [['waktu', 'Cuaca'], ['kendaraan', 'Kendaraan'], ['ikan', 'Ikan'], ['lomba', 'Lomba'], ['tempat', 'Tempat'], ['acara', 'Acara'], ['warga', 'Warga'], ['aku', 'Karakter'], ['cerita', 'Cerita']];
+const KUNCI = 'pemancing.sebelum-tes', TAB = [['waktu', 'Cuaca'], ['kendaraan', 'Kendaraan'], ['ikan', 'Ikan'], ['lomba', 'Lomba'], ['tempat', 'Tempat'], ['acara', 'Acara'], ['warga', 'Warga'], ['aku', 'Karakter'], ['cerita', 'Cerita'], ['adegan', 'Cut scene']];
 const SALJU = ['salju', 'lebat', 'beku'], AIR = ['gerimis', 'hujan', 'badai'];
 const LMULAI = { hanami: ['kuil', 10], tanabata: ['lomba', 19], hanabi: ['danau', 19.1], tsukimi: ['danau', 20], tahunbaru: ['kuil', 23.7] };
 const TOKO = [['pasar', 'Pasar ikan'], ['pancing', 'Pancing Taro'], ['umpan', 'Umpan Mika'], ['baju', 'Baju Yuki'], ['kendaraan', 'Bengkel Jiro'], ['warung', 'Warung'], ['bibit', 'Bibit Gondo'], ['perahu', 'Perahu Kenji'], ['pancing2', 'Pro Tackle'], ['umpan2', 'Lab Umpan'], ['baju2', 'Butik Harajuku'], ['kendaraan2', 'Mobil kota'], ['peralatan', 'Peralatan'], ['rumah', 'Properti'], ['resto', 'Restoran Umi'], ['perahu2', 'Galangan Isamu']];
@@ -42,6 +42,7 @@ export function pasangTes(A) {
     acara: () => h('Acara mingguan') + g(ACARA.map(a => ['acara:' + a.id, a.n])) + h('Festival musim') + g(FEST.map(f => ['fest:' + f.id, f.n])) + h('Kebun belakang rumah') + g([['kebun:tanam', 'Tanam semua petak'], ['kebun:matang', 'Langsung matang'], ['ke:kebun', 'Pergi ke kebun']]) + h('Kejadian') + g([['begal', 'Dicegat Mas Jarwo'], ['koran', 'Baca koran'], ['mading', 'Lihat mading']]),
     warga: () => `<p class="nt">Pilih orangnya, nanti kamu langsung ada di depannya.</p>` + g(NPC.map(n => ['orang:' + n.id, n.n])) + h('Keakraban semua warga') + g([['akrab:0', 'Belum kenal'], ['akrab:15', 'Teman dekat'], ['akrab:40', 'Kayak keluarga']]) + h('Suasana hati semua warga') + g([['marah:1', 'Lagi marah'], ['marah:0', 'Normal']]),
     aku: () => h(`Umur, sekarang level ${S().lv}`) + g(TAHAP.map(t => ['lvl:' + (t.lv ?? 1), t.n + ', level ' + (t.lv ?? 1)]), S().lv) + g([['naik:1', 'Naik 1 level'], ['naik:5', 'Naik 5 level']]) + h('Punya semua') + g([['semua', 'Semua joran, baju, kendaraan, dan rumah', 'gold'], ['uang', 'Uang ¥9.999.999'], ['energi', 'Energi penuh'], ['bukuikan', 'Buku ikan lengkap']]) + h('Joran yang dipakai') + g(Object.keys(RODS).map(k => ['joran:' + k, RODS[k].n]), S().rod) + h('Peliharaan') + g([['hewan:kucing', 'Kucing'], ['hewan:anjing', 'Anjing Shiba'], ['hewan:', 'Nggak ada']], S().pet?.k || ''),
+    adegan: () => `<p class="nt">Tonton cut scene mana aja. Ceritamu nggak berubah.</p>` + h('Festival') + g(FEST.map(f => ['adg:f:' + f.id, f.n])) + h('Acara mingguan') + g(ACARA.map(a => ['adg:a:' + a.id, a.n])) + h('Lomba') + '<p class="nt">Cut scene lomba muncul waktu lombanya mulai dan selesai. Bukanya lewat bagian Lomba.</p>' + STORY.map((c, i) => (i && STORY[i - 1].ch === c.ch ? '' : h(`Bab ${c.ch}, ${c.t}`)) + g([['adg:c:' + i, c.txt]])).join(''),
     cerita: () => `<p class="nt">Lompat ke bagian cerita mana aja. Ceritanya langsung mulai dari situ.</p>` + STORY.map((c, i) => (i && STORY[i - 1].ch === c.ch ? '' : h(`Bab ${c.ch}, ${c.t}`)) + g([['cerita:' + i, c.txt]], S().story)).join(''),
   };
   const lawan = () => G.contest ? ui.toast('Selesaiin dulu lombanya. Tombolnya ada di bagian Lomba.', 'bad') : 0;
@@ -67,6 +68,7 @@ export function pasangTes(A) {
     masuk: dilomba(k => { catat(); ui.close(1); if (A.world.room || P.mode !== 'foot') keluar(); if (!P.out) { const q = T.pts.rumah; P.place(k === 'desa' ? q[0] : P.pos.x, k === 'desa' ? q[1] + 1.5 : P.pos.z, P.ry); } A.enter(k); }),
     toko: dilomba(k => { catat(); ui.close(1); ui.shop(k); }),
     acara: dilomba(id => { const a = ACARA.find(q => q.id === id); jalan(() => { hari(cariHari(d => a.h.includes(hariKe(d)))); jam(a.j[0] + 1); pk.cuaca = 'cerah'; delete S().acara[id]; id === 'malam' && a.x ? ke([a.x + 11.5, a.z], -Math.PI / 2) : ke(T.pts['ac_' + id] || [a.x, a.z + 3], Math.PI); }, `${a.n} lagi buka. Harinya ${HARI[a.h[0]]}.`); }),
+    adg: dilomba(a => { const [k, id] = a.split(':'); ui.close(1); if (k === 'f') G.adegan.festival(id); else if (k === 'a') G.adegan.mingguan(id); else G.adegan.cerita(+id, !+id || STORY[+id - 1].ch !== STORY[+id].ch); }),
     fest: dilomba(id => { const f = FEST.find(q => q.id === id), [p, j] = LMULAI[id]; jalan(() => { hari(cariHari(d => season(d) === f.s && sday(d) === f.d)); jam(j); pk.cuaca = id === 'tahunbaru' ? 'salju' : 'cerah'; ke(T.pts[p]); }, f.n + ' udah mulai.'); }),
     begal: dilomba(() => jalan(() => { jam(21.5); pk.cuaca = 'cerah'; ke(T.pts.bangku, Math.PI / 2); pk.begal = 1; G.begal.nx = 1; })),
     koran: () => { ui.close(1); ui.koran(); }, mading: () => { ui.close(1); ui.board(); },

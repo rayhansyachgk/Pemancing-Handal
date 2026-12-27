@@ -51,6 +51,7 @@ export class Agenda {
   }
   ikan(a, G0, r) { const L = FISH.filter(f => f.id !== 'sepatu' && f.r >= (a.kota ? 2 : 1) && f.sh.kind === 'ikan'); this.pam ||= []; for (let i = 0; i < 3; i++) { const m = fishMesh(L[Math.floor(r() * L.length)].id, 1); m.scale.setScalar(a.kota ? 1.5 : 1.15); m.position.set((i - 1) * 2.9, 1.52, .35); m.rotation.y = Math.PI / 2; G0.add(m); this.pam.push({ m, x: (i - 1) * 2.9, p: i * 2 }); } }
   // titik acara yang buka hari ini, atau yang paling dekat harinya. Dipakai penunjuk jalan cerita
+  info(id) { return AI[id]; }
   titik() { for (let d = 0; d < 7; d++) { const a = acaraHari(G.S.day + d).find(a => a.id !== 'kaget' && a.id !== 'malam' && this.g[a.id] && (d || hour() < a.j[1])); if (a) return 'ac_' + a.id; } return 'lomba'; }
   bersihkan() { for (const s of this.sampah) this.scene.remove(s.m); this.sampah = []; }
   update(dt, P) {
@@ -61,6 +62,7 @@ export class Agenda {
   }
   masuk(id) {
     const a = AI[id], S = G.S, U0 = G.ui; if (!buka(a)) return U0.toast(`${a.n} buka hari ${a.h.map(i => HARI[i]).join(' dan ')}, jam ${jam(a)}.`); if (id !== 'kaget' && sudah(a)) return U0.dialog([[{ kelas: 'Pak Guru Hide', pantai: 'Panitia', kuliner: 'Juri Hana', lentera: 'Penjaga lentera' }[id] || 'Panitia pameran', a.h.length > 1 ? 'Kamu sudah ikut minggu ini. Sampai ketemu akhir minggu depan, ya!' : 'Kamu sudah ikut hari ini. Minggu depan datang lagi, ya!']]);
+    if ((S.adg ||= {})['a:' + id] === undefined) { G.adegan.tandai('a:' + id); return G.adegan.mingguan(id, () => this.masuk(id)); }
     if (id === 'kelas') return this.kelas(a); if (id === 'kaget') return this.kaget(); if (id === 'pantai') return this.pantai(a); if (id === 'kuliner') return this.kuliner(a); if (id === 'lentera') return this.lentera(a); return this.pameran(a);
   }
   kelas(a) {
