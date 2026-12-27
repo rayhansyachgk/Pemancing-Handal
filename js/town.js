@@ -4,11 +4,12 @@ import { GB, MAT, U, rng, clamp, lerp, TAU, dist2 } from './util.js';
 import { padatin, padatinKota, meja, payung } from './ramai.js';
 import { daerah, museumKota, hidupkanKota, isiSela } from './daerah.js';
 import { TIPE, bioskop, pustaka, arkade, maskot, atasToko, kepiting } from './gedung.js';
+import { GBJendela, bahanJendela } from './jendela.js';
 import { LAKE, GUNUNG, CITY, CANAL, COAST } from './world.js';
 
 export class Town {
-  constructor(world, scene) { this.w = world; this.scene = scene; this.cells = new Map(); this.win = new Map(); this.glow = new Map(); this.acts = []; this.pts = {}; this.signs = []; this.staff = {}; this.fame = {}; this.anim = []; }
-  cell(map, x, z) { const k = Math.floor(x / 130) + ',' + Math.floor(z / 130); if (!map.has(k)) map.set(k, new GB()); return map.get(k); }
+  constructor(world, scene) { this.w = world; this.scene = scene; this.cells = new Map(); this.win = new Map(); this.glow = new Map(); this.acts = []; this.pts = {}; this.signs = []; this.staff = {}; this.fame = {}; this.audit = new URLSearchParams(globalThis.location?.search || "").has("audit"); this.anim = []; }
+  cell(map, x, z) { const k = Math.floor(x / 130) + ',' + Math.floor(z / 130); if (!map.has(k)) map.set(k, map === this.win ? new GBJendela() : new GB()); return map.get(k); }
   s(x, z) { return this.cell(this.cells, x, z); } wn(x, z) { return this.cell(this.win, x, z); } gl(x, z) { return this.cell(this.glow, x, z); }
   // jalankan f(g, win, glow) dengan koordinat lokal
   put(x, z, ry, f, y = null) { const yy = y ?? this.w.hAt(x, z), g = this.s(x, z), a = this.wn(x, z), b = this.gl(x, z); g.at(x, yy, z, ry); a.at(x, yy, z, ry); b.at(x, yy, z, ry); f(g, a, b, yy); return yy; }
@@ -214,9 +215,9 @@ export class Town {
   }
 
   finish() {
-    const S = this.scene; const wm = new THREE.MeshLambertMaterial({ vertexColors: true }); wm.onBeforeCompile = s => { s.uniforms.uNight = U.night; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <color_fragment>', 'vec3 wc=vColor;float on=step(.12,wc.r);diffuseColor.rgb=mix(mix(vec3(.36,.6,.78),wc,.12+.25*uNight),wc,on*uNight);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=wc*wc*on*uNight*.75;'); };
+    const S = this.scene; const wm = bahanJendela();
     const gm = new THREE.MeshBasicMaterial({ vertexColors: true }); gm.onBeforeCompile = s => { s.uniforms.uNight = U.night; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=mix(.85,2.1,uNight);'); };
-    this.cellM = []; const add = (map, mat, sh) => { for (const [k, g] of map) { if (g.empty) continue; const m = new THREE.Mesh(g.build(), mat); m.castShadow = sh; m.receiveShadow = sh; m.matrixAutoUpdate = false; S.add(m); this.cellM.push(m); } }; add(this.cells, MAT.solid, true); add(this.win, wm, false); add(this.glow, gm, false); this.detM = []; for (const g of this.dets?.values() || []) { const m = new THREE.Mesh(g.build(), MAT.solid); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.geometry.computeBoundingSphere(); const c = m.geometry.boundingSphere.center; S.add(m); this.detM.push({ m, x: c.x, z: c.z }); } this.dets = null; this.cells = this.win = this.glow = null; this.makeUap(); this.makeSigns();
+    this.cellM = []; const add = (map, mat, sh, rs = sh) => { for (const [k, g] of map) { if (g.empty) continue; const m = new THREE.Mesh(g.build(), mat); m.castShadow = sh; m.receiveShadow = rs; m.matrixAutoUpdate = false; S.add(m); this.cellM.push(m); } }; add(this.cells, MAT.solid, true); add(this.win, wm, false, true); add(this.glow, gm, false); this.detM = []; for (const g of this.dets?.values() || []) { const m = new THREE.Mesh(g.build(), MAT.solid); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.geometry.computeBoundingSphere(); const c = m.geometry.boundingSphere.center; S.add(m); this.detM.push({ m, x: c.x, z: c.z }); } this.dets = null; this.cells = this.win = this.glow = null; this.makeUap(); this.makeSigns();
   }
   makeSigns() {
     const cv = document.createElement('canvas'); cv.width = cv.height = 2048; const c = cv.getContext('2d'); let x = 0, y = 0, rowH = 0; const p = [], uv = [], ix = [], nn = [], cache = new Map(), night = []; const P = new THREE.Vector3(), n = new THREE.Vector3(), M = new THREE.Matrix4();

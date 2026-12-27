@@ -11,7 +11,7 @@ import { Audio } from './audio.js';
 
 const ZONE = { kali: 1, hulu: 1, danau: 1, kanal: 1, gunung: 1, pantai: 2, laut: 2, lepas: 3 };
 export class Player {
-  constructor(scene, world, town) { this.scene = scene; this.w = world; this.town = town; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.ry = 0; this.vy = 0; this.mode = 'foot'; this.char = new Char({ g: 'm', skin: '#efc09a', hair: 'spiky', hc: '#4a2e20', top: 'kaos', bottom: 'pendek', hat: 'tidak', shoes: 'sandal' }, true); scene.add(this.char.group); this.car = null; this.boat = null; this.cv = 0; this.air = 0; this.dd = 4; this.shk = 0; }
+  constructor(scene, world, town) { this.scene = scene; this.w = world; this.town = town; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.ry = 0; this.vy = 0; this.mode = 'foot'; this.char = new Char({ g: 'm', skin: '#efc09a', hair: 'spiky', hc: '#4a2e20', top: 'kaos', bottom: 'pendek', hat: 'tidak', shoes: 'sandal' }, true); this.char.aku = 1; scene.add(this.char.group); this.car = null; this.boat = null; this.cv = 0; this.air = 0; this.dd = 4; this.shk = 0; }
   dress() { this.char.setLook(tumbuh(G.S.look, G.S.lv)); }
   // badan ikut tumbuh waktu naik level
   grow(big) { setTimeout(() => { if (!G.S || G.mode !== 'play') return; this.dress(); if (big) { const p = this.char.group.getWorldPosition(new THREE.Vector3()); G.fx.hearts(p); if (this.mode === 'foot' && !G.fish.on && !G.contest) this.char.play('cheer', 2); } }, 350); }

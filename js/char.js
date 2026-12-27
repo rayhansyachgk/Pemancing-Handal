@@ -16,7 +16,7 @@ export const warm = L => { const k = JSON.stringify({ ...L, h: 0 }) + false; if 
 export class Char {
   constructor(look, hi = false) { this.hi = hi; this.group = new THREE.Group(); this.tgt = new Float32Array(N * 3); this.cur = new Float32Array(N * 3); this.off = [0, 0, 0]; this.offC = [0, 0, 0]; this.t = Math.random() * 10; this.ph = 0; this.anim = 'idle'; this.speed = 0; this.k = 12; this.muka = new Muka(); this.lookY = 0; this.setLook(look); }
   setLook(L) {
-    this.look = L; if (this.mesh) { this.group.remove(this.mesh); if (this.own) { this.geo.userData.far?.dispose(); this.geo.dispose(); } }
+    this.asli = L; if (this.jas) L = Char.berjas(L, this.jas); this.look = L; if (this.mesh) { this.group.remove(this.mesh); if (this.own) { this.geo.userData.far?.dispose(); this.geo.dispose(); } }
     const f = L.g === 'f', W = L.w || 1, sw = shoulder(L), hx = D.HX * Math.sqrt(W), ax = D.AX * Math.sqrt(W), sp = Math.sin(D.PHI), cp = Math.cos(D.PHI), bd = L.bd, nk = y => bd ? naik(y, bd) : y, ak = bd?.arm || 1, a = (s, t) => [s * (sw * (bd?.sho || 1) + t * ak * sp), nk(D.SY) - t * ak * cp, 0], up = nk(D.SY) - D.SY;
     this.HY = nk(D.HY); this.L1 = this.HY - nk(D.KY); this.L2 = nk(D.KY) - D.AY; this.LEG = this.L1 + this.L2; this.lk = this.LEG / (D.HY - D.AY);
     const defs = [...BIND.map(b => [b[0], nk(b[1]), b[2], b[3]]), [...a(1, 0), 2], [...a(1, D.UA), 5], [...a(1, D.UA + D.FA), 6], [...a(-1, 0), 2], [...a(-1, D.UA), 8], [...a(-1, D.UA + D.FA), 9], [hx, nk(D.HY), 0, 0], [(hx + ax) / 2, nk(D.KY), 0, 11], [ax, D.AY, 0, 12], [-hx, nk(D.HY), 0, 0], [-(hx + ax) / 2, nk(D.KY), 0, 14], [-ax, D.AY, 0, 15], [0, D.EY + up, D.EZ, 4], [0, up + D.HC + .06, -.17, 4], [0, up + D.HC - .1, .15, 4], [0, up + D.HC + .085, .15, 4]];
@@ -104,12 +104,13 @@ export class Char {
     else if (a === 'jatuh') { o[1] = .13 / this.scale - this.rest[0].y; for (const [b, s] of [[B.thL, 1], [B.thR, -1]]) { this.set(b, -1.35, 0, s * .28); this.set(b + 1, .35); this.set(b + 2, -.2); } this.set(B.spine, .12 + br); this.set(B.head, .1 + S(t * 3) * .05, S(t * 2) * .2, .12); arms(.35, .25, -.2, -2.3 + S(t * 9) * .12, -.25, -1.9); k = 16; }
     else if (a === 'kaget') { const q = this.at ?? 9, e = Math.max(0, 1 - q * 2.2); o[1] = Math.max(0, S(Math.min(1, q * 2.4) * Math.PI)) * .3; this.set(B.spine, -.12); this.set(B.head, -.15); arms(-2.4 * (.4 + e * .6), .5, -.5, -2.4 * (.4 + e * .6), -.5, -.5); this.set(B.thL, -.6 * e, 0, .1); this.set(B.shL, 1.0 * e); this.set(B.thR, -.3 * e, 0, -.1); this.set(B.shR, .8 * e); k = 22; }
     if (this.bawa && ['idle', 'walk', 'talk', 'jump'].includes(a)) { arms(-.78 + br, -.02, -.86, -.78 + br, .02, -.86); this.set(B.haL); this.set(B.haR); k = Math.max(k, 14); }
+    Char.hujan?.pilih(this, dt); const pay = this.pk === 'payung'; if (pay && ['idle', 'walk', 'talk', 'jump', 'sad'].includes(a)) { this.set(B.uaR, -.78 + br, 0, -.3); this.set(B.faR, -1.36, 0, .12); this.set(B.haR, .25); k = Math.max(k, 12); }
     this.muka.update(dt, this);
     const q = 1 - Math.exp(-k * dt); for (let i = 0; i < 17; i++) { const j = i * 3; for (let c = 0; c < 3; c++) this.cur[j + c] += (T[j + c] - this.cur[j + c]) * q; _e.set(this.cur[j], this.cur[j + 1], this.cur[j + 2], 'YXZ'); this.bones[i].quaternion.setFromEuler(_e); }
     { const j = 18 * 3; for (let c = 0; c < 3; c++) this.cur[j + c] += (T[j + c] + (c === 2 ? S(t * 1.6) * .04 : 0) - this.cur[j + c]) * q * .5; this.bones[18].rotation.set(this.cur[j], this.cur[j + 1], this.cur[j + 2]); }
     const pg = this.pegang && ['row', 'kemudi', 'helm', 'bike', 'moto'].includes(a) ? this.pegang : null; if (pg && a !== 'bike') o[2] += this.maju || 0;
     for (let c = 0; c < 3; c++) this.offC[c] += (o[c] - this.offC[c]) * q; this.bones[0].position.set(this.rest[0].x + this.offC[0], this.rest[0].y + this.offC[1], this.rest[0].z + this.offC[2]);
-    if (pg) { let s = 0; if (pg.L) s = this.raih(B.uaL, pg.L, 1); if (pg.R) s = Math.max(s, this.raih(B.uaR, pg.R, -1)); this.maju = clamp((this.maju || 0) + (s > 0 ? s : -.02) * Math.min(1, dt * 4), 0, .3); } else this.maju = 0;
+    if (pg) { let s = 0; if (pg.L) s = this.raih(B.uaL, pg.L, 1); if (pg.R) s = Math.max(s, this.raih(B.uaR, pg.R, -1)); this.maju = clamp((this.maju || 0) + (s > 0 ? s : -.02) * Math.min(1, dt * 4), 0, .3); } else this.maju = 0; if (pay) Char.hujan.pegang(this, dt);
   }
   // tangan nempel ke titik pegangan: bahu dan siku dihitung dari jaraknya. Hasilnya berapa meter kurangnya kalau nggak sampai
   raih(b, P, m) {
