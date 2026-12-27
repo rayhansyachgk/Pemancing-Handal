@@ -1,4 +1,5 @@
 // Bangunan, properti jalan, dermaga, titik interaksi, dan lokasi lomba.
+import { bangunKebun } from './kebun.js';
 import * as THREE from 'three';
 import { GB, MAT, U, rng, clamp, lerp, TAU, dist2 } from './util.js';
 import { padatin, padatinKota, meja, payung } from './ramai.js';
@@ -104,7 +105,7 @@ export class Town {
     yield ['Mendirikan toko kampung', .7];
     // rumah pemain
     const HX = -492, HZ = -62; const door = this.house(HX, HZ, 0, { w: 10, d: 7.5, roof: '#d0563a', two: 0 }); this.pts.rumah = door; this.act(door[0], door[1] - 1.4, 2.4, 'Masuk rumah', 'home:desa'); this.sign(HX, W.hAt(HX, HZ) + 2.2, HZ + 5.2, 0, 1.3, .42, 'RUMAH', '#f4ead4', '#4a3426', '');
-    this.garden = []; for (let i = 0; i < 6; i++) { const gx = HX + 9 + (i % 3) * 2.6, gz = HZ + 1 + Math.floor(i / 3) * 2.8, y = this.put(gx, gz, 0, g => { g.box(0, -.3, 0, 2.2, .42, 2.3, '#6b4d33', { mat: 5 }); for (const s of [-1, 1]) { g.box(s * 1.12, -.3, 0, .1, .52, 2.4, '#bf8650', { mat: 1 }); g.box(0, -.3, s * 1.18, 2.3, .52, .1, '#bf8650', { mat: 1 }); } }); this.garden.push({ x: gx, z: gz, y: y + .12 }); this.act(gx, gz, 1.6, 'Petak kebun', 'garden:' + i); } W.occ.push([HX + 11.6, HZ + 2.4, 5, 3.6]); this.petAt = [HX - 5, HZ + 6]; this.act(HX - 6.6, HZ + 5.5, 1.8, 'Rumah hewan', 'pet'); this.put(HX - 6.6, HZ + 5.5, .5, g => { g.box(0, 0, 0, 1.1, .8, 1.2, '#d9a364', { mat: 1 }); g.roof(0, .8, 0, 1.1, 1.2, .5, '#c8321e', { over: .2, curve: 0 }); g.cyl(0, .1, .62, .28, .28, .04, '#2a211a', { seg: 12, rx: Math.PI / 2 }); });
+    bangunKebun(this, HX, HZ); this.petAt = [HX - 5, HZ + 6]; this.act(HX - 6.6, HZ + 5.5, 1.8, 'Rumah hewan', 'pet'); this.put(HX - 6.6, HZ + 5.5, .5, g => { g.box(0, 0, 0, 1.1, .8, 1.2, '#d9a364', { mat: 1 }); g.roof(0, .8, 0, 1.1, 1.2, .5, '#c8321e', { over: .2, curve: 0 }); g.cyl(0, .1, .62, .28, .28, .04, '#2a211a', { seg: 12, rx: Math.PI / 2 }); });
     this.bikeAt = [HX + 5.5, HZ + 8.6];
     // rumah warga
     const hs = [[-522, -58, .15, '#d0643c'], [-436, -62, -.2, '#3f74a8'], [-436, -92, .1, '#d0643c'], [-506, -92, 0, '#2f8a94'], [-410, -40, -.1, '#5a9e52'], [-385, -70, .2, '#3f74a8'], [-365, -38, 0, '#d0643c'], [-545, -96, .3, '#5a9e52'], [-370, -98, -.15, '#2f8a94'], [-480, 52, Math.PI, '#3f74a8'], [-505, 56, Math.PI + .1, '#d0643c'], [-458, 54, Math.PI, '#5a9e52'], [-360, 52, Math.PI, '#3f74a8'], [-535, 48, Math.PI, '#2f8a94']];

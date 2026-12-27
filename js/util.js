@@ -182,7 +182,10 @@ export function surfaceMat(o = {}) {
       .replace('#include <project_vertex>', '#include <project_vertex>\nvV=-mvPosition.xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vM;varying vec3 vP;varying vec3 vNw;varying vec3 vL;varying vec3 vNl;varying vec3 vV;uniform float uSnow;uniform float uWet;uniform float uNight;uniform mat3 normalMatrix;\n' + TEXGLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
- {vec3 sc=diffuseColor.rgb;float sa=surf(vL,vNl,vM,sc,uWet);diffuseColor.rgb=sc*sa;}` + (o.snow === false || skinned ? '' : ` diffuseColor.rgb*=1.-.22*uWet*step(.4,vNw.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.96),uSnow*smoothstep(.45,.75,vNw.y+.12*tx(vP.xz*.2,0.).r));`))
+ {vec3 sc=diffuseColor.rgb;float sa=surf(vL,vNl,vM,sc,uWet);diffuseColor.rgb=sc*sa;}` + (skinned ? '' : `
+ // dinding bangunan: noda air turun, warna belang halus, dan pudar kena matahari
+ if(abs(vNw.y)<.45&&(vM<.5||(vM>1.5&&vM<2.5)||(vM>4.5&&vM<5.5))){float wh=dot(vP.xz,vec2(vNw.z,-vNw.x)),wk=vM>4.5?1.:.55;float wa=tx(vec2(wh*.13+vP.y*.012,vP.y*.045),0.).r,wb=tx(vec2(wh*.047+3.,vP.y*.06),0.).r,wc=tx(vec2(wh*.9,vP.y*.8),0.).r;
+ float ws=smoothstep(.5,.9,wa)*.11+(wb-.5)*.2+(wc-.5)*.08;diffuseColor.rgb*=1.-clamp(ws,-.1,.3)*wk;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.93,.9,.8),smoothstep(.5,.9,wa)*.4*wk);}`) + (o.snow === false || skinned ? '' : ` diffuseColor.rgb*=1.-.22*uWet*step(.4,vNw.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.96),uSnow*smoothstep(.45,.75,vNw.y+.12*tx(vP.xz*.2,0.).r));`))
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 ${skinned ? '' : 'normal=normalize(normal+normalMatrix*gN);'}`)
       .replace('#include <specularmap_fragment>', `float sm=floor(vM+.5);float specularStrength=sm<.5?.2:sm<1.5?.09:sm<2.5?.05:sm<3.5?.03:sm<4.5?.14:sm<5.5?.03:sm<7.5?.75:.05;specularStrength*=1.+uWet*(sm>7.5?3.+9.*gGl:2.);`)

@@ -150,12 +150,37 @@ export const RECIPES = {
   unadon: { n: 'Unadon', jp: 'うな丼', only: 'unagi', need: 1, en: 80, mul: 2.2, buff: 'tenaga', lv: 1, d: 'Mangkuk sidat legendaris.' },
   sashimi: { n: 'Sashimi moriawase', jp: '刺身', need: 3, sea: 1, en: 60, mul: 2.4, buff: 'hoki', lv: 2, d: 'Tiga ikan laut segar.' },
   nabe: { n: 'Nabe hangat', jp: '鍋', need: 2, veg: { daun: 1, lobak: 1 }, en: 100, mul: 2.3, buff: 'sabar', lv: 1, friend: 'nenek', d: 'Resep rahasia Nenek Haru.' },
+  sopjagung: { n: 'Sup jagung manis', need: 0, veg: { jagung: 1, wortel: 1 }, en: 40, mul: 1.6, buff: null, d: 'Hangat dan manis, pas buat sarapan.' },
+  tumis: { n: 'Tumis bayam', need: 0, veg: { bayam: 2, cabai: 1 }, en: 35, mul: 1.6, buff: 'tenaga', d: 'Cepat matang, pedasnya bikin melek.' },
+  salad: { n: 'Salad kebun', need: 0, veg: { tomat: 1, timun: 1, kol: 1 }, en: 45, mul: 1.7, buff: 'sabar', d: 'Segar, langsung dari belakang rumah.' },
+  terongmiso: { n: 'Terong miso bakar', jp: '茄子田楽', need: 0, veg: { terong: 2 }, en: 45, mul: 1.7, buff: 'sabar', lv: 1, d: 'Terong lembut dilapis miso manis.' },
+  ubibakar: { n: 'Ubi ungu bakar', jp: '焼き芋', need: 0, veg: { ubi: 2 }, en: 50, mul: 1.6, buff: null, d: 'Dibakar pelan sampai karamelnya keluar.' },
+  kari: { n: 'Kari ikan kebun', jp: 'カレー', need: 1, veg: { wortel: 1, ubi: 1, tomat: 1 }, en: 85, mul: 2.1, buff: 'tenaga', lv: 1, d: 'Kental, wangi, dan bikin kenyang.' },
+  labukukus: { n: 'Labu kukus manis', need: 0, veg: { labu: 1 }, en: 60, mul: 1.7, buff: 'hoki', lv: 1, d: 'Makanan pembawa hoki di musim gloomy.' },
+  sushi: { n: 'Sushi wasabi segar', jp: '寿司', need: 2, sea: 1, veg: { wasabi: 1, timun: 1 }, en: 75, mul: 2.6, buff: 'hoki', lv: 2, d: 'Wasabi parut dari kebun sendiri.' },
+  parfait: { n: 'Parfait buah', need: 0, veg: { stroberi: 2, melon: 1 }, en: 80, mul: 1.9, buff: 'juara', lv: 2, d: 'Tinggi, dingin, dan manis banget.' },
+  esbuah: { n: 'Es semangka', need: 0, veg: { semangka: 1 }, en: 55, mul: 1.6, buff: 'sabar', d: 'Obat gerah paling ampuh.' },
   kaiseki: { n: 'Kaiseki nelayan', jp: '懐石', need: 4, veg: { tomat: 1, lobak: 1, daun: 1 }, en: 100, mul: 3, buff: 'juara', lv: 3, d: 'Semua efek sekaligus.' },
 };
 export const BUFFS = { tenaga: 'Tenaga: gulungan lebih kuat', sabar: 'Sabar: ikan lebih cepat makan', hoki: 'Hoki: peluang ikan langka naik', juara: 'Juara: semua efek aktif' };
+// s: kesuburan di musim semi, hujan, kemarau, gloomy, salju (2 subur, 1 biasa, 0 susah). b: bentuk tanamannya di js/kebun.js
 export const CROPS = {
-  lobak: { n: 'Lobak', p: 80, sell: 260, days: 2, c: '#f4f6f2', leaf: '#4f9a3c' }, daun: { n: 'Daun bawang', p: 60, sell: 190, days: 2, c: '#5fae4a', leaf: '#5fae4a' },
-  cabai: { n: 'Cabai', p: 120, sell: 380, days: 3, c: '#e0301e', leaf: '#3f8a38' }, tomat: { n: 'Tomat', p: 150, sell: 480, days: 3, c: '#e8452a', leaf: '#4a8f3a' }, jagung: { n: 'Jagung', p: 200, sell: 700, days: 4, c: '#f2c738', leaf: '#5a9a3e' },
+  lobak: { n: 'Lobak', p: 80, sell: 260, days: 2, b: 'umbi', c: '#f4f6f2', leaf: '#4f9a3c', s: [1, 1, 0, 2, 2] },
+  daun: { n: 'Daun bawang', p: 60, sell: 190, days: 2, b: 'daun', c: '#5fae4a', leaf: '#5fae4a', s: [2, 2, 1, 1, 1] },
+  cabai: { n: 'Cabai', p: 120, sell: 380, days: 3, b: 'semak', c: '#e0301e', leaf: '#3f8a38', s: [1, 0, 2, 1, 0], bt: 'lonjong' },
+  tomat: { n: 'Tomat', p: 150, sell: 480, days: 3, b: 'semak', c: '#e8452a', leaf: '#4a8f3a', s: [2, 1, 2, 1, 0], bt: 'bulat' },
+  jagung: { n: 'Jagung', p: 200, sell: 700, days: 4, b: 'jagung', c: '#f2c738', leaf: '#5a9a3e', s: [1, 1, 2, 1, 0] },
+  wortel: { n: 'Wortel', p: 90, sell: 290, days: 2, b: 'umbi', c: '#f07a24', leaf: '#4f9e42', s: [2, 1, 0, 2, 1] },
+  bayam: { n: 'Bayam', p: 50, sell: 160, days: 2, b: 'lebar', c: '#5fb048', leaf: '#3a8a3a', s: [2, 2, 0, 1, 1] },
+  kol: { n: 'Kol', p: 130, sell: 420, days: 3, b: 'kol', c: '#b4dc8a', leaf: '#6aa85a', s: [2, 1, 0, 2, 2] },
+  terong: { n: 'Terong', p: 140, sell: 450, days: 3, b: 'semak', c: '#5a2f7a', leaf: '#5a8f4a', s: [1, 2, 2, 0, 0], bt: 'besar' },
+  timun: { n: 'Timun', p: 110, sell: 340, days: 3, b: 'semak', c: '#4f9a3a', leaf: '#6aae4a', s: [1, 2, 2, 0, 0], bt: 'besar' },
+  ubi: { n: 'Ubi ungu', p: 120, sell: 390, days: 3, b: 'umbi', c: '#8a3f78', leaf: '#5a8a48', s: [0, 1, 2, 2, 1] },
+  stroberi: { n: 'Stroberi', p: 260, sell: 850, days: 4, b: 'stroberi', c: '#e8283a', leaf: '#4a9a40', s: [2, 0, 0, 1, 2] },
+  labu: { n: 'Labu', p: 240, sell: 820, days: 5, b: 'rambat', c: '#f08a24', leaf: '#5a9240', s: [0, 1, 1, 2, 0], bt: 'labu', c2: '#e2741a', R: .27, n1: 1 },
+  semangka: { n: 'Semangka', p: 320, sell: 1150, days: 5, b: 'rambat', c: '#3f8f3c', leaf: '#5a9e48', s: [0, 0, 2, 0, 0], bt: 'garis', c2: '#1f5a2a', R: .27, n1: 1 },
+  melon: { n: 'Melon', p: 420, sell: 1500, days: 6, b: 'rambat', c: '#cfe0a0', leaf: '#5fa04c', s: [1, 0, 2, 0, 0], bt: 'garis', c2: '#a8c47a', R: .21, n1: 1 },
+  wasabi: { n: 'Wasabi', p: 500, sell: 1700, days: 6, b: 'lebar', c: '#8fcf5a', leaf: '#4aa04a', s: [1, 2, 0, 1, 2], n1: 1 },
 };
 export const PETS = { kucing: { n: 'Kucing', p: 1500, c: '#e89a4a', c2: '#fff6ea' }, anjing: { n: 'Anjing Shiba', p: 1800, c: '#d98a3e', c2: '#fff4e2' } };
 

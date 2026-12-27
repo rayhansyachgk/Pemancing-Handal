@@ -11,7 +11,7 @@ const luas = (G, n, t) => { const o = [9e9, -9e9, 9e9, -9e9], c = Math.cos(t.ry)
 // siapkan pondasi, tabrakan, dan lahan. f(g, wn, gl, D, S): D untuk detail kecil yang cuma digambar kalau dekat
 export function dirikan(T, x, z, ry, w, d, h, f, o = {}) {
   const W = T.w; let Y = o.y ?? W.hAt(x, z), low = Y; if (o.y === undefined) for (const a of [-.5, 0, .5]) for (const b of [-.5, 0, .5]) { const p = T.loc(x, z, ry, a * w, b * d), q = W.hAt(p[0], p[1]); Y = Math.max(Y, q); low = Math.min(low, q); }
-  const C = Math.abs(Math.cos(ry)), N = Math.abs(Math.sin(ry)), m = o.sela ?? .8; W.occ.push([x, z, (C * w + N * d) / 2 + m, (N * w + C * d) / 2 + m]); (T.tapak ||= []).push({ x, z, ry, w, d });
+  const C = Math.abs(Math.cos(ry)), N = Math.abs(Math.sin(ry)), m = o.sela ?? .8; W.occ.push([x, z, (C * w + N * d) / 2 + m, (N * w + C * d) / 2 + m]); (W.tapak = T.tapak ||= []).push({ x, z, ry, w, d });
   let D; T.det(x, z, ry, q => { D = q; }, Y); T.put(x, z, ry, (g, wn, gl) => { if (o.dasar !== 0) g.box(0, low - Y - .5, 0, w + .5, Y - low + .72, d + .5, o.batu || BATU, { mat: 2 }); const n0 = g.p.length, d0 = D.p.length, t = T.tapak.at(-1); f(g, wn, gl, D, sisi(w / 2, d / 2)); if (T.audit) t.L = [luas(g, n0, t), luas(D, d0, t)]; }, Y);
   if (o.tabrak !== 0) W.addBox(x, z, w + .3, d + .3, ry, h + 2, Y - 1); return Y;
 }
