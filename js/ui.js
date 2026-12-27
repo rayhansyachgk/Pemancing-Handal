@@ -72,7 +72,7 @@ export class UI {
   // === mancing ===
   fish(o) {
     this.fo = o; const e = this.hfs; e.hidden = !o; this.heq.hidden = !!o; if (!o) return; const K = G.touch ? 'ikon merah' : '<kbd>F</kbd> atau klik';
-    if (o.m === 'aim') e.innerHTML = `<div class="pw"><i></i></div><span class="t">Lepas buat lempar</span>`; if (o.m === 'wait') e.innerHTML = `<span class="t">${esc(HAB[o.hab] || '')}. Tunggu pelampung tenggelam, ${K} buat angkat.</span>`; if (o.m === 'bite') e.innerHTML = `<span class="t b dg">TARIK! ${G.touch ? '' : '<kbd>F</kbd>'}</span>`;
+    if (o.m === 'aim') e.innerHTML = `<div class="pw"><i></i></div>${G.S.stat.cast > 3 ? '' : '<span class="t">Lepas buat lempar</span>'}`; if (o.m === 'wait' && G.S.stat.cast > 3) { e.hidden = true; e.innerHTML = ''; } else if (o.m === 'wait') e.innerHTML = `<span class="t">${esc(HAB[o.hab] || '')}. Tunggu pelampung tenggelam, ${K} buat angkat.</span>`; if (o.m === 'bite') e.innerHTML = `<span class="t b dg">TARIK! ${G.touch ? '' : '<kbd>F</kbd>'}</span>`;
     if (o.m === 'fight') { e.innerHTML = `<div class="tn"><div class="r"><span>Tegangan senar</span><span id="td"></span></div><div class="tb2"><i></i></div><div class="sb"><i></i></div><div class="dr" id="tr"></div></div>`; this.te = [$('.tb2 i', e), $('.sb i', e), $('#td', e), $('#tr', e)]; }
   }
   power(p) { const i = $('.pw i', this.hfs); if (i) i.style.width = p * 100 + '%'; }
