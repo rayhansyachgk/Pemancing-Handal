@@ -1,5 +1,6 @@
 // Nyapa, becanda, suasana hati, dan tingkat keakraban semua orang, dari warga bernama sampai orang lewat.
 import * as THREE from 'three';
+import { Suara } from './suara.js';
 import { rasaTeks } from './muka.js';
 import { FISH, FI, NI, NPC, BASE, RECIPES } from './data.js';
 import { TAU, clamp, dist2, hashStr, esc, rp, kg } from './util.js';
@@ -37,8 +38,10 @@ export class Sosial {
   }
   dekat(P, r = 2.1) { return this.semua(P, r).find(o => !(o.kind === 'warga')) || null; }
   isiT(t, o) { const S = G.S, k = hearts(o.id) > 0 || S.fame > 60; return t.replace('{w}', waktu()).replace('{o}', o.pg).replace('{n}', k ? S.name : o.kid ? 'Kak' : 'Nak').replace(/^./, m => m.toUpperCase()); }
+  // suara datang dari sebelah mana, dilihat dari kamera
+  sisi(o) { if (o === 'aku' || !o.pos) return 0; const e = this.cam.matrixWorld.elements, x = o.pos.x - e[12], z = o.pos.z - e[14]; return clamp((x * e[0] + z * e[2]) / (Math.hypot(x, z) + 1), -1, 1) * .7; }
   // balon ucapan
-  kata(o, t, dur = 2.8, c = '') { const id = o === 'aku' ? 'aku' : o.id; for (const b of this.b) if (b.id === id || b.o === 'aku' && o.d < 6) b.t = 0; const e = document.createElement('div'); e.className = 'bl ' + c; e.style.opacity = 0; e.innerHTML = (o === 'aku' ? '' : `<b>${esc(o.pg)}</b>`) + esc(t); this.el.append(e); this.b.push({ id, o, e, t: dur, w: e.offsetWidth / 2 + 8 }); while (this.b.length > 5) { this.b[0].e.remove(); this.b.shift(); } const ch = o === 'aku' ? G.player.char : o.ch; ch?.ngomong(Math.min(dur, .4 + t.length * .055)); ch?.mimik(c === 'mr' ? 'teriak' : rasaTeks(t), dur + .4); if (o === 'aku') { const d = this.dekat(G.player.pos, 3); if (d && d.ch.anim !== 'marah' && !d.ch.muka.over) d.ch.mimik(this.mood(d.id) === 'marah' ? 'kesal' : 'ragu', dur); } }
+  kata(o, t, dur = 2.8, c = '') { const id = o === 'aku' ? 'aku' : o.id; for (const b of this.b) if (b.id === id || b.o === 'aku' && o.d < 6) b.t = 0; const e = document.createElement('div'); e.className = 'bl ' + c; e.style.opacity = 0; e.innerHTML = (o === 'aku' ? '' : `<b>${esc(o.pg)}</b>`) + esc(t); this.el.append(e); this.b.push({ id, o, e, t: dur, w: e.offsetWidth / 2 + 8 }); while (this.b.length > 5) { this.b[0].e.remove(); this.b.shift(); } const ch = o === 'aku' ? G.player.char : o.ch; const lm = Suara.bicara(t, o === 'aku' ? 'aku' : { id: o.id === undefined ? o.n : NI[o.id] || o.pg !== 'Mas Jarwo' ? o.id : 'begal', look: o.ch?.asli }, { latar: 1, k: o === 'aku' ? .9 : clamp(1.05 - (o.d || 0) / 11) ** 1.6, pan: this.sisi(o), rasa: c === 'mr' ? 'teriak' : 0 }); ch?.ngomong(Math.min(dur + 1, lm)); ch?.mimik(c === 'mr' ? 'teriak' : rasaTeks(t), dur + .4); if (o === 'aku') { const d = this.dekat(G.player.pos, 3); if (d && d.ch.anim !== 'marah' && !d.ch.muka.over) d.ch.mimik(this.mood(d.id) === 'marah' ? 'kesal' : 'ragu', dur); } }
   lagak(o, a, t = 2) { const p = o.ref; if (o.kind === 'diam') { if (p.an) return; o.ch.play(a); } else { p.busy = 1; p.talking = 1; o.ch.play(a); } this.ov = this.ov.filter(v => v.o.ref !== p); this.ov.push({ o, t }); }
   hadap(o) { const P = G.player.pos, a = Math.atan2(P.x - o.pos.x, P.z - o.pos.z); if (o.kind === 'diam') { if (!o.ref.an) o.ref.hd = a; } else o.ref.ry = a; G.player.ry = a + Math.PI; }
   sapa(o) {
