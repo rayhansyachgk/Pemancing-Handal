@@ -1,11 +1,13 @@
-// Suara warga: bahasa bikinan sendiri (Kawago) yang diucapin langsung sama gamenya.
+// Suara warga: bahasa bikinan sendiri (Kawago). Yang kedengeran rekaman Gemini dari folder suara/;
+// kalau rekamannya belum atau gagal kemuat, gamenya ngucapin sendiri lewat rakit().
 // Tiap kata Indonesia selalu jadi kata Kawago yang sama, dan nama orang tetap kedengeran namanya.
 import { clamp, lerp, hashStr, rng } from './util.js';
 import { NPC, NI } from './data.js';
 import { G } from './core.js';
 import { Audio } from './audio.js';
 import { rasaTeks } from './muka.js';
-import { tahap, tumbuh } from './umur.js';
+import { tahap } from './umur.js';
+import { KLIP, RASA_KLIP } from './suara-data.js';
 
 // === KAMUS === kata yang sering dipakai punya bentuk sendiri, sisanya dibentuk dari bunyi kata aslinya
 const KAMUS = { ikan: 'niko', mancing: 'tsuro', pancing: 'tsuro', pemancing: 'tsuroka', kail: 'toki', joran: 'sao', umpan: 'papu', air: 'sua', kali: 'kawa', sungai: 'kawa', laut: 'maro', danau: 'mizu', hujan: 'ameru', perahu: 'fune', kapal: 'funaro', kampung: 'sato', kota: 'minago', rumah: 'yuka', kakek: 'joji', nenek: 'baba', ibu: 'mamo', bapak: 'topa', anak: 'kobi', nak: 'kobi', kak: 'nisa', makan: 'tabe', masak: 'nabe', uang: 'zeni', duit: 'zeni', juara: 'kachiru', lomba: 'kisoi', menang: 'kachi', kalah: 'make', pagi: 'asari', siang: 'hiru', sore: 'yuko', malam: 'yoru', halo: 'oyu', hai: 'oyu', permisi: 'sumari', makasih: 'arika', terima: 'ari', kasih: 'ka', maaf: 'gomena', tolong: 'tanomi', ayo: 'saiko', yuk: 'saiko', iya: 'nai', ya: 'ne', nggak: 'ma', tidak: 'ma', bukan: 'mane', jangan: 'mada', aku: 'wato', gue: 'ore', gua: 'ore', kamu: 'nata', lu: 'ome', kita: 'wami', dia: 'kano', mereka: 'kanora', ini: 'ko', itu: 'so', di: 'ni', ke: 'e', dari: 'kara', dan: 'to', sama: 'tomo', buat: 'tame', yang: 'no', besar: 'ogi', gede: 'ogi', kecil: 'chibi', bagus: 'yoshi', enak: 'umai', segar: 'nama', hari: 'hi', besok: 'asu', apa: 'nani', siapa: 'dare', mana: 'doko', kenapa: 'naze', satu: 'hito', dua: 'futa', tiga: 'mitsu', dunia: 'sekaru', pulang: 'kaeri', pergi: 'iku', lihat: 'miru', dapat: 'tore', dapet: 'tore', tunggu: 'mate', awas: 'abuna' };
@@ -62,17 +64,36 @@ export function rakit(teks, V, rasa = 'senyum', acak = 1) {
   let rms = 0; for (let i = 0; i < n; i++) rms += d[i] * d[i]; const kr = .13 * E.k / Math.sqrt(rms / n + 1e-9); for (let i = 0; i < n; i++) { const v = d[i] * kr; d[i] = v / (1 + Math.abs(v) * .6); } return d;
 }
 
+// === REKAMAN === satu berkas per suara, isinya mp3 pendek yang disambung. KLIP nyatet letak byte tiap potongan
+const isi = new Map(); // nama suara -> { q: janji, d: byte yang sudah kemuat, x: gagal }
+function muat(v) { let m = isi.get(v); if (m && !(m.x && performance.now() > m.x)) return m; m = { d: null, x: 0 }; m.q = fetch(`suara/${v}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(d => m.d = d).catch(e => { console.warn('rekaman', v, e); m.x = performance.now() + 60000; return null; }); isi.set(v, m); return m; }
+const PRIA = ['jiro', 'aki', 'ren', 'leo', 'dealer', 'pasarkota', 'taro', 'drsagara'], WANITA = ['mika', 'budi', 'yuki', 'hana', 'rin', 'emi', 'agen', 'umi', 'ibu'], KAKEK = ['warung', 'kenji', 'broto', 'kapten', 'tani'], NENEK = ['nenek', 'kinoko'];
+const TITIP = { guru: 'drsagara', pedagang: 'pasarkota', panitia: 'emi', juri: 'hana', penjaga: 'warung', radio: 'aki' };
+// orang yang nggak punya rekaman sendiri minjem suara yang cocok, tingginya digeser sedikit biar nggak kembar
+export function pita(id, L = {}) { id = String(id); if (KLIP[id]) return [id, 1]; if (TITIP[id]) return [TITIP[id], 1]; const h = hashStr(id), g = ((h >>> 8) % 100) / 100; if (L.kid) return ['doni', .92 + g * .16]; const D = (L.age || 0) > .6 ? L.g === 'f' ? NENEK : KAKEK : L.g === 'f' ? WANITA : PRIA; return [D[h % D.length], .94 + g * .13]; }
+const LAIN = { teriak: 'marah', capek: 'sedih', kaget: 'kagum' }, TENANG = new Set(['senyum', 'ragu', 'sumringah', 'kagum']);
+function pilihKlip(v, teks, rasa, laju, acak) {
+  const D = KLIP[v], h = hashStr(teks); let k = D.find(c => c[4] === h); if (k) return k; rasa = LAIN[rasa] || rasa; const hoam = /^hoa+m/i.test(teks), hm = /^hm+ph/i.test(teks); if (hoam || hm) { k = D.find(c => c[3] === (hoam ? 7 : 8)); if (k) return k; rasa = hoam ? 'sedih' : 'marah'; }
+  const mau = clamp(.35 + teks.length * .052, .6, 7) * laju, nilai = c => { const r = RASA_KLIP[c[3]]; return Math.abs(Math.log(c[2] / 1000 / mau)) + (r === rasa ? 0 : TENANG.has(r) && TENANG.has(rasa) ? .3 : 1.3); };
+  const L = D.filter(c => c[3] < 7).map(c => [nilai(c), c]).sort((a, b) => a[0] - b[0]), n = L.filter(q => q[0] < L[0][0] + .25).slice(0, 4); return n[(h + acak) % n.length][1];
+}
+
 // === SIAPA YANG NGOMONG ===
-const cache = new Map(), wajah = () => { const S = G.S; return tumbuh(S.look, S.lv); };
 const suaraAku = () => { const S = G.S, i = tahap(S.lv), f = S.look.g === 'f', V = watak('aku' + S.name, { g: S.look.g, kid: i === 0, age: i === 3 ? 1 : 0 }); return i === 1 ? { ...V, f0: f ? 238 : 172, tr: f ? 1.2 : 1.12 } : V; };
-function siapa(n) { if (n === 'aku' || n === G.S.name) return suaraAku(); if (typeof n === 'object') return watak(n.id, n.look); const q = NPC.find(p => p.n === n || n.startsWith(p.n + ',')) || NPC.find(p => n.startsWith(p.n)); if (q) return watak(q.id, q.look); if (/Jarwo/.test(n)) return watak('begal', { g: 'm' }); const o = G.sosial?.semua(G.player.pos, 7).find(o => n.startsWith(o.n) || n.startsWith(o.pg)); if (o) return watak(o.id, o.ch.asli); return watak(n, { g: /^(Bu|Mbak|Nenek|Ibu)\b/.test(n) ? 'f' : 'm' }); }
+const pitaAku = () => { const S = G.S; return ['aku_' + (S.look.g === 'f' ? 'f' : 'm'), [1.2, 1.08, 1, .91][tahap(S.lv)]]; };
+// balikin [watak suara buatan, rekaman, laju]
+function siapa(n) { if (n === 'aku' || n === G.S.name) return [suaraAku(), ...pitaAku()]; const dua = (id, L) => [watak(id, L), ...pita(id, L)]; if (typeof n === 'object') return dua(n.id, n.look); const q = NPC.find(p => p.n === n || n.startsWith(p.n + ',')) || NPC.find(p => n.startsWith(p.n)); if (q) return dua(q.id, q.look); if (/Jarwo/.test(n)) return dua('begal', { g: 'm' }); const o = G.sosial?.semua(G.player.pos, 7).find(o => n.startsWith(o.n) || n.startsWith(o.pg)); if (o) return dua(o.id, o.ch.asli); return dua(n, { g: /^(Bu|Mbak|Nenek|Ibu)\b/.test(n) ? 'f' : 'm' }); }
 let utama = null, ramai = 0;
 export const Suara = {
   // teks diucapin sama n. Balikin lamanya dalam detik supaya mulutnya pas
   bicara(teks, n, o = {}) {
-    const kira = .4 + teks.length * .05; if (!Audio.ready() || !Audio.vol.voice || !G.S) return kira; const V = siapa(n); if (!o.latar) this.stop(); else if (ramai > 1 || (o.k ?? 1) < .06) return kira;
-    const d = rakit(teks, V, o.rasa || rasaTeks(teks), G.S.day), t = d.length / SR; if (!d.length) return kira; const h = Audio.voice(d, SR, { gain: o.k ?? 1, pan: o.pan || 0, bisik: !o.latar }); if (!h) return kira;
-    if (o.latar) { ramai++; setTimeout(() => ramai--, t * 1000); } else utama = h; return t;
+    const kira = .4 + teks.length * .05; if (!Audio.ready() || !Audio.vol.voice || !G.S) return kira; const [V, v, laju] = siapa(n), rasa = o.rasa || rasaTeks(teks); if (!o.latar) this.stop(); else if (ramai > 1 || (o.k ?? 1) < .06) return kira;
+    const m = muat(v), k = m.x ? null : pilihKlip(v, teks, rasa, laju, G.S.day), O = { gain: o.k ?? 1, pan: o.pan || 0, bisik: !o.latar }, buat = () => { const d = rakit(teks, V, rasa, G.S.day); return d.length ? [Audio.voice(d, SR, O), d.length / SR] : []; }; let h, t;
+    if (k) { t = k[2] / 1000 / laju; h = Audio.rekaman(m.q.then(d => d && d.slice(k[0], k[0] + k[1])), { ...O, laju, cadangan: () => buat()[0] }); }
+    else [h, t] = buat();
+    if (!h) return kira; if (o.latar) { ramai++; setTimeout(() => ramai--, t * 1000); } else utama = h; return t;
   },
+  // ambil semua rekaman satu-satu di belakang layar biar obrolan pertama nggak nunggu
+  async siapin() { if (this.jalan) return; this.jalan = 1; const P = G.S ? [pitaAku()[0], 'ibu'] : []; for (const v of new Set([...P, ...Object.keys(KLIP)])) { if (v.startsWith('aku_') && G.S && v !== pitaAku()[0]) continue; await muat(v).q; await new Promise(r => setTimeout(r, 120)); } },
   stop() { utama?.(); utama = null; },
 };

@@ -42,6 +42,7 @@ Tambahkan `#uji` di alamat buat mode tes: loop gambar berhenti dan fungsi permai
 - `js/vehicle.js`: bodi kendaraan dan hewan
 - `js/models.js` ikan, joran, kendaraan, perahu, hewan
 - `js/audio.js` musik dan efek suara
+- `js/suara.js` suara warga (rekaman di `suara/`, daftar potongan di `js/suara-data.js`, cara bikinnya di `alat/suara/`)
 - `js/life.js` jadwal warga, quest, lomba, cerita, rumah
 - `js/fishing.js` mekanik mancing
 - `js/player.js` gerak, kendaraan, perahu, kamera
