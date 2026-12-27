@@ -11,7 +11,7 @@ const JAJAN = [
   { n: 'Cumi bakar', p: 260, e: 30, d: 'Dibakar arang, bikin tenaga buat narik ikan.', c: '#e8b08a', b: 'tenaga' }, { n: 'Kakigori', p: 160, e: 14, d: 'Es serut stroberi. Bikin sabar nunggu ikan.', c: '#ff8fa8', b: 'sabar' }, { n: 'Dango bulan', p: 320, e: 20, d: 'Tiga bola mochi pembawa hoki.', c: '#ffe0ec', b: 'hoki' },
 ];
 const KIOS = [['jajan', '#e0391f', 'TAKOYAKI'], ['ikan', '#2a8fc8', 'CIDUK IKAN'], ['gelang', '#f0a01e', 'LEMPAR GELANG'], ['jajan', '#c8486a', 'PERMEN APEL'], ['palu', '#7a4ab8', 'PALU PENGUAT'], ['jajan', '#2f9a62', 'KAKIGORI']];
-const papan = (t, c) => { const k = document.createElement('canvas'); k.width = 256; k.height = 64; const x = k.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 256, 64); x.fillStyle = '#fff8ea'; x.fillRect(6, 6, 244, 52); x.fillStyle = c; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = 34; do x.font = `400 ${s--}px "Dela Gothic One","Arial Black",sans-serif`; while (x.measureText(t).width > 226); x.fillText(t, 128, 34); const m = new THREE.CanvasTexture(k); m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = 4; return m; };
+export const papan = (t, c) => { const k = document.createElement('canvas'); k.width = 256; k.height = 64; const x = k.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 256, 64); x.fillStyle = '#fff8ea'; x.fillRect(6, 6, 244, 52); x.fillStyle = c; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = 34; do x.font = `400 ${s--}px "Dela Gothic One","Arial Black",sans-serif`; while (x.measureText(t).width > 226); x.fillText(t, 128, 34); const m = new THREE.CanvasTexture(k); m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = 4; return m; };
 
 export class Pasar {
   constructor(scene, w, T) {

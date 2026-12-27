@@ -76,7 +76,7 @@ export function pasangTes(A) {
     uang: () => { catat(); S().money = 9999999; ui.hud(true); ok('Uangnya penuh.'); }, energi: () => { catat(); S().en = maxEn(); ui.hud(true); ok('Energi penuh.'); },
     bukuikan: () => { catat(); const s = S(); for (const f of FISH) s.dex[f.id] ||= { n: 1, max: +((f.w0 + f.w1) / 2).toFixed(2), day: s.day }; ok('Buku ikan udah lengkap.'); },
     joran: k => { catat(); S().rods[k] ??= 0; S().rod = k; ui.hud(true); ui.refresh(); }, hewan: k => { catat(); S().pet = k ? { k, love: 60 } : null; A.life.petSync(); ui.refresh(); },
-    cerita: dilomba(i => jalan(() => { const s = S(); s.story = +i; s.prog = {}; s.seen = +i; if (STORY[i].goal.money) s.money = Math.min(s.money, 3000); G.story.busy = 1; ke(T.pts[STORY[i].at === 'laut' ? 'dermaga' : STORY[i].at] || T.pts.rumah); setTimeout(() => G.story.intro(), 1200); })),
+    cerita: dilomba(i => jalan(() => { const s = S(); s.story = +i; s.prog = {}; s.seen = +i; if (STORY[i].goal.money) s.money = Math.min(s.money, 3000); G.story.busy = 1; ke(T.pts[STORY[i].at === 'laut' ? 'dermaga' : STORY[i].at === 'acara' ? G.agenda.titik() : STORY[i].at] || T.pts.rumah); setTimeout(() => G.story.intro(), 1200); })),
     balik: () => { const q = asli(); if (!q) return; ui.close(1); for (const k in pk) delete pk[k]; delete q.data.tes; Save.put('auto', { ...q.data, saved: Date.now() }); if (G.contest) A.life.clean(); G.load('auto'); try { localStorage.removeItem(KUNCI); } catch {} setTimeout(() => ui.toast('Balik ke keadaan sebelum tes.', 'good'), 1500); },
   };
   // ganti hari tanpa pindah tempat
