@@ -10,6 +10,7 @@ import { tumbuh } from './umur.js';
 import { topOf } from './body.js';
 import { G, Save, season, maxEn, money, xp } from './core.js';
 import { Audio } from './audio.js';
+import { PINTU } from './alamat.js';
 import { $, $$, ic } from './ui.js';
 
 const TUNDA = 330, JAUH = 140, v1 = new THREE.Vector3(), PANCING = { aim: 1, fly: 2, wait: 3, bite: 3, fight: 4, land: 5, show: 5 };
@@ -62,7 +63,7 @@ export class Daring {
     setInterval(() => { if (!this.on) return; if (document.hidden) { if (++this.sembunyi > 24) return this.keluar(); } else this.sembunyi = 0; this.kirim({ k: 'ping' }); }, 25e3); this.sembunyi = 0; addEventListener('pagehide', () => { if (this.ws) { const w = this.ws; this.ws = null; w.close(); this.putus(); } }); this.cari();
   }
   // server cuma ada di versi website. Di link Claude tombolnya nggak muncul
-  async cari() { if (window.claude?.use || !location.protocol.startsWith('http')) return; try { const r = await fetch('dunia/info?kode=' + (this.undang || 'umum')); if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return; this.info = await r.json(); this.ada = this.info.maks > 0; if (this.ada && !$('#menu').hidden && $('#menu nav')) G.ui.menu(); } catch {} }
+  async cari() { if (window.claude?.use || !location.protocol.startsWith('http')) return; try { const r = await fetch(PINTU + 'info?kode=' + (this.undang || 'umum')); if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return; this.info = await r.json(); this.ada = this.info.maks > 0; if (this.ada && !$('#menu').hidden && $('#menu nav')) G.ui.menu(); } catch {} }
   get jam() { return Date.now() + (this.beda || 0); }
   get jumlah() { return this.K.size + 1; }
   kirim(m) { if (this.ws?.readyState === 1) this.ws.send(typeof m === 'object' && m.k ? JSON.stringify(m) : m); }
@@ -71,7 +72,7 @@ export class Daring {
   // === masuk dan keluar dunia ===
   mulai(kode) { this.mau = kodeBersih(kode) || 'umum'; if (G.S && G.mode === 'play') { if (this.on || this.ws) this.keluar(1); return; } const L = Save.latest(); if (L) G.load(L[0]); else G.create(); }
   sambung(kode) {
-    this.kode = kode; this.mau = null; const w = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/dunia/ws?kode=${kode}`); w.binaryType = 'arraybuffer'; if (!this.gagal) G.ui.toast('Nyambung ke dunia bareng...'); setTimeout(() => { if (w === this.ws && !this.on) { w.close(); w.onclose?.(); } }, 8000); /* kelamaan nyambung: coba lagi */ w.onopen = () => { if (w === this.ws) { this.pf = JSON.stringify(this.profil()); w.send(`{"k":"masuk","p":${this.pf}}`); } };
+    this.kode = kode; this.mau = null; const w = this.ws = new WebSocket(PINTU.replace(/^http/, 'ws') + 'ws?kode=' + kode); w.binaryType = 'arraybuffer'; if (!this.gagal) G.ui.toast('Nyambung ke dunia bareng...'); setTimeout(() => { if (w === this.ws && !this.on) { w.close(); w.onclose?.(); } }, 8000); /* kelamaan nyambung: coba lagi */ w.onopen = () => { if (w === this.ws) { this.pf = JSON.stringify(this.profil()); w.send(`{"k":"masuk","p":${this.pf}}`); } };
     w.onmessage = e => { if (w !== this.ws) return; try { typeof e.data === 'string' ? this.terima(JSON.parse(e.data)) : this.gerak(e.data); } catch (err) { console.error(err); } }; w.onclose = () => { if (w !== this.ws) return; this.ws = null; const on = this.on; this.putus(); if (this.stop) { this.stop = 0; return; } if (++this.gagal > 7) { this.gagal = 0; G.ui.toast('Dunia barengnya nggak kesambung. Kamu main sendiri dulu.', 'bad'); return; } if (on) G.ui.toast('Sambungan putus, nyambung lagi.', 'bad'); this.ulang = setTimeout(() => { if (G.S && G.mode === 'play') this.mau = kode; }, Math.min(15e3, 700 * 2 ** this.gagal)); };
   }
   keluar(diam) { clearTimeout(this.ulang); if (!diam) this.mau = null; this.gagal = 0; const w = this.ws, on = this.on; this.ws = null; w?.close(); this.putus(); if (on && !diam) G.ui.toast('Kamu keluar dari dunia bareng.'); }
@@ -130,7 +131,7 @@ export class Daring {
   // jendela masuk dari menu utama atau jeda
   pintu() {
     let kode = this.undang || ''; const i = this.info || {}; G.ui.panel({ title: 'Main bareng', cls: 'sm', body: () => `<p>Masuk ke dunia yang sama bareng pemancing lain. Satu dunia muat sampai ${i.maks || MAKS} orang.</p>${this.undang ? '' : `<div class="it"><span class="m"><b>Dunia umum</b><small>${i.kode === 'umum' ? i.jumlah + ' orang lagi main' : 'Siapa aja boleh masuk'}</small></span>${btn('masuk:umum', 'Masuk', 'red')}</div>`}<h3 class="s">${this.undang ? 'Kamu diajak ke dunia ini' : 'Dunia sendiri'}</h3><p>${this.undang ? 'Tekan Masuk buat ketemu temanmu.' : 'Bikin kode bebas, terus kasih ke temanmu. Yang pakai kode sama masuk ke dunia yang sama.'}</p><div class="kd"><input id="kdn" data-in="kode" maxlength="12" autocomplete="off" autocapitalize="off" placeholder="contoh: mancing7" aria-label="Kode dunia" value="${esc(kode)}">${btn('kode', 'Masuk', this.undang ? 'red' : 'gold')}</div>${this.undang ? `<p style="margin-top:14px">${btn('masuk:umum', 'Ke dunia umum aja', 'ghost')}</p>` : ''}`, input: (k, v) => { kode = v; }, do: { masuk: k => { G.ui.close(1); this.mulai(k); }, kode: () => { const k = kodeBersih(kode); if (k.length < 3) return G.ui.toast('Kodenya minimal 3 huruf atau angka.', 'bad'); G.ui.close(1); this.mulai(k); } } });
-    if (!this.undang) fetch('dunia/info?kode=umum').then(r => r.json()).then(j => { this.info = j; Object.assign(i, j); if ($('#kdn') && document.activeElement !== $('#kdn')) G.ui.refresh(); }).catch(() => {});
+    if (!this.undang) fetch(PINTU + 'info?kode=umum').then(r => r.json()).then(j => { this.info = j; Object.assign(i, j); if ($('#kdn') && document.activeElement !== $('#kdn')) G.ui.refresh(); }).catch(() => {});
   }
   tautan() { return location.origin + location.pathname + (this.kode === 'umum' ? '' : '?dunia=' + this.kode); }
   async ajak() { const url = this.tautan(); try { if (G.touch && navigator.share) return await navigator.share({ title: 'Pemancing Handal', text: 'Mancing bareng, yuk!', url }); await navigator.clipboard.writeText(url); G.ui.toast('Link-nya udah disalin. Kirim ke temanmu.', 'good'); } catch (e) { if (e?.name !== 'AbortError') G.ui.toast('Kirim link ini ke temanmu: ' + url); } }
