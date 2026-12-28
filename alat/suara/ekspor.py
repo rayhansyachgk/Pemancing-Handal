@@ -1,4 +1,4 @@
-import json,os,subprocess,numpy as np,glob,sys
+import hashlib,json,os,subprocess,numpy as np,glob,sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import potong as P;from orang import periksa
 from concurrent.futures import ProcessPoolExecutor as X
 S=P.S;SR=24000;R=['senyum','sumringah','ketawa','marah','sedih','kagum','ragu','hoam','hmph'];OUT='/home/user/pemancing-handal/suara/'
@@ -35,5 +35,5 @@ if __name__=='__main__':
         p=0;K[i]=[]
         with open(OUT+i+'.mp3','wb') as f:
             for m,d,r,hh in L:f.write(m);K[i].append([p,len(m),d,r,hh]);p+=len(m)
-    open('/home/user/pemancing-handal/js/suara-data.js','w').write('// Dibikin otomatis dari rekaman suara, jangan diedit manual. Tiap potongan: [letak byte, panjang byte, milidetik, rasa, sidik kalimat].\nexport const RASA_KLIP = '+json.dumps(R).replace('"',"'")+';\nexport const KLIP = {\n'+''.join(f"  {i}: {json.dumps(v,separators=(',',':'))},\n" for i,v in K.items())+'};\n')
+    open('/home/user/pemancing-handal/js/suara-data.js','w').write('// Dibikin otomatis dari rekaman suara, jangan diedit manual. Tiap potongan: [letak byte, panjang byte, milidetik, rasa, sidik kalimat].\nexport const RASA_KLIP = '+json.dumps(R).replace('"',"'")+';\nexport const SIDIK = "'+hashlib.md5(b''.join(open(OUT+i+'.mp3','rb').read() for i in sorted(K))).hexdigest()[:8]+'";\nexport const KLIP = {\n'+''.join(f"  {i}: {json.dumps(v,separators=(',',':'))},\n" for i,v in K.items())+'};\n')
     print({i:len(v) for i,v in K.items()},sum(os.path.getsize(f) for f in glob.glob(OUT+'*'))/1e6,'MB',sum(d[2] for v in K.values() for d in v)/6e4,'menit')
