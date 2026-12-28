@@ -7,7 +7,7 @@ const jend = r => NYALA[r() < .5 ? r.int(0, 1) : r() < .55 ? r.int(2, 3) : 4];
 // balok di sisi bangunan: f 0 depan, 1 belakang, 2 kanan, 3 kiri; u geser, t jarak dari dinding
 export const sisi = (hw, hd) => (G, f, u, y, t, a, bh, c, col, m) => { const s = f % 2 ? -1 : 1; return f < 2 ? G.box(u, y, s * (hd + t), a, bh, c, col, m) : G.box(s * (hw + t), y, u, c, bh, a, col, m); };
 // ukuran asli bangunan (buat ngecek bangunan yang saling nabrak): [x kiri, x kanan, belakang, depan, bawah]
-const luas = (G, n, t) => { const o = [9e9, -9e9, 9e9, -9e9], c = Math.cos(t.ry), s = Math.sin(t.ry); for (let i = n; i < G.p.length; i += 3) { const x = G.p[i] - t.x, z = G.p[i + 2] - t.z, a = x * c - z * s, b = x * s + z * c; o[0] = Math.min(o[0], a); o[1] = Math.max(o[1], a); o[2] = Math.min(o[2], b); o[3] = Math.max(o[3], b); } return o; };
+const luas = (G, n, t) => { const o = [9e9, -9e9, 9e9, -9e9], c = Math.cos(t.ry), s = Math.sin(t.ry); for (let i = n; i < G.p.length; i += 3) { const x = G.p.a[i] - t.x, z = G.p.a[i + 2] - t.z, a = x * c - z * s, b = x * s + z * c; o[0] = Math.min(o[0], a); o[1] = Math.max(o[1], a); o[2] = Math.min(o[2], b); o[3] = Math.max(o[3], b); } return o; };
 // siapkan pondasi, tabrakan, dan lahan. f(g, wn, gl, D, S): D untuk detail kecil yang cuma digambar kalau dekat
 export function dirikan(T, x, z, ry, w, d, h, f, o = {}) {
   const W = T.w; let Y = o.y ?? W.hAt(x, z), low = Y; if (o.y === undefined) for (const a of [-.5, 0, .5]) for (const b of [-.5, 0, .5]) { const p = T.loc(x, z, ry, a * w, b * d), q = W.hAt(p[0], p[1]); Y = Math.max(Y, q); low = Math.min(low, q); }

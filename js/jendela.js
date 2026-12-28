@@ -1,11 +1,11 @@
 // Jendela hidup: isi ruangan, gorden, pot, kucing, orang lewat, dan pantulan langit dihitung di shader, tanpa bentuk tambahan.
 import * as THREE from 'three';
-import { GB, U } from './util.js';
+import { GB, Laci, U } from './util.js';
 
 const _n = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Vector3(), _m3 = new THREE.Matrix3();
 // aW: posisi di kaca (m dari kiri, m dari bawah), lebar, tinggi. Lebar minus artinya kaca melingkar yang diulang tiap panel.
 export class GBJendela extends GB {
-  constructor() { super(); this.w = []; this.s = []; }
+  constructor() { super(); this.w = new Laci(); this.s = new Laci(); }
   add(g, color, m, o = {}) {
     const P = g.attributes.position, N = g.attributes.normal; super.add(g, color, m, o);
     _c.setFromMatrixPosition(m); _m3.getNormalMatrix(m); const bw = _p.copy(_c).applyMatrix4(this.base), sd = Math.abs(Math.sin(bw.x * 12.9898 + bw.y * 37.719 + bw.z * 78.233) * 43758.5453) % 1, L = [], muka = new Map(); let lengkung = 0, R = 0;
@@ -17,7 +17,7 @@ export class GBJendela extends GB {
     for (let i = 0; i < L.length; i++) { const q = L[i], e = muka.get(q.k); this.s.push(sd); if (lengkung) this.w.push(uv.getX(i) * n * lb, q.v - y0, -lb, y1 - y0); else this.w.push(q.u - e[0], q.v - e[2], q.h > .5 ? e[1] - e[0] : 0, e[3] - e[2]); }
     return this;
   }
-  build() { const g = super.build(); g.setAttribute('aW', new THREE.Float32BufferAttribute(this.w, 4)); g.setAttribute('aSd', new THREE.Float32BufferAttribute(this.s, 1)); return g; }
+  build() { const g = super.build(); g.setAttribute('aW', new THREE.BufferAttribute(this.w.pas(), 4)); g.setAttribute('aSd', new THREE.BufferAttribute(this.s.pas(), 1)); return g; }
 }
 
 const GLSL = `

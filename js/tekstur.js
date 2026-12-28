@@ -22,6 +22,6 @@ export async function muatTekstur() {
       for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const k = o + (y * S + x) * 4, q = y * S * 4 + x; data[k] = d[q * 4]; data[k + 1] = d[(q + S) * 4]; data[k + 2] = d[(q + S * 2) * 4]; data[k + 3] = d[(q + S * 3) * 4]; }
       await new Promise(r => setTimeout(r));
     }
-    im.close?.(); TX.needsUpdate = true; return true;
+    im.close?.(); cv.width = cv.height = 0; TX.needsUpdate = true; return true;
   } catch (e) { console.warn('tekstur', e); return false; }
 }

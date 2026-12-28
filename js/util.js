@@ -49,10 +49,21 @@ function softBox(w, h, d, r) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(ix); return g;
 }
 
+// bola dari segitiga: titik yang sama persis dipakai bareng (240 titik jadi 42), bentuknya nggak berubah
+const bolaIco = d => { const g = new THREE.IcosahedronGeometry(1, d); if (!d) return g; const P = g.attributes.position, N = g.attributes.normal, id = new Map(), p = [], n = [], ix = []; for (let i = 0; i < P.count; i++) { const k = Math.round(P.getX(i) * 1e4) + ',' + Math.round(P.getY(i) * 1e4) + ',' + Math.round(P.getZ(i) * 1e4); let v = id.get(k); if (v === undefined) { id.set(k, v = p.length / 3); p.push(P.getX(i), P.getY(i), P.getZ(i)); n.push(N.getX(i), N.getY(i), N.getZ(i)); } ix.push(v); } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); o.setIndex(ix); return o; };
+
+// Laci angka yang melar sendiri. Satu dunia isinya jutaan titik; kalau pakai array biasa, waktu memuat bisa makan 1 GB lebih dan Safari di iPhone nutup halamannya.
+// k = pengali buat angka 0..1 yang disimpan sebagai bilangan bulat kecil
+export class Laci {
+  constructor(T = Float32Array, k = 0) { this.a = new T(96); this.k = k; this.length = 0; }
+  push() { const m = arguments.length, n = this.length, k = this.k; if (n + m > this.a.length) { const b = new this.a.constructor(Math.ceil((n + m) * 1.5)); b.set(this.a); this.a = b; } const a = this.a; for (let i = 0; i < m; i++) { const v = arguments[i]; a[n + i] = k ? Math.round(v > 1 ? k : v < -1 ? -k : v * k) : v; } return this.length = n + m; }
+  pas() { return this.a.slice(0, this.length); }
+}
+
 // Penyusun geometri: semua bentuk digabung jadi satu mesh supaya ringan.
 const ARAH = [0, 1, 1, 0, 1, 1, 0, 0, 1, 1]; // bahan yang polanya ikut arah hadap bangunan
 export class GB {
-  constructor(skin = false) { this.p = []; this.n = []; this.c = []; this.i = []; this.t = []; this.skin = skin; this.si = []; this.sw = []; this.base = new THREE.Matrix4(); this.bone = 0; this.mat = 0; this.uv = null; this.yf = 0; }
+  constructor(skin = false) { if (skin) { this.p = []; this.n = []; this.c = []; this.i = []; this.t = []; } else { this.p = new Laci(); this.n = new Laci(Int8Array, 127); this.c = new Laci(Uint16Array, 65535); this.i = new Laci(Uint32Array); this.t = new Laci(); } this.skin = skin; this.si = []; this.sw = []; this.base = new THREE.Matrix4(); this.bone = 0; this.mat = 0; this.uv = null; this.yf = 0; }
   at(x = 0, y = 0, z = 0, ry = 0, s = 1) { { const h = Math.PI / 2; this.yf = (((ry % h) + h) % h) / 3.6; if (this.yf > .435 || this.yf < .001) this.yf = 0; } this.base.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(0, ry, 0)), typeof s === 'number' ? _s.set(s, s, s) : _s.set(...s)); return this; }
   atM(m) { this.base.copy(m); return this; }
   // mat: 0 polos, 1 kayu, 2 batu, 3 kain, 4 genteng, 5 tembok
@@ -78,7 +89,7 @@ export class GB {
     return this.add(geo('box', () => new THREE.BoxGeometry(1, 1, 1)), color, this.m(x, o.c ? y : y + h / 2, z, w, h, d, o.rx, o.ry, o.rz), { ao: .16, ...o }); }
   cyl(x, y, z, r0, r1, h, color, o = {}) { const k = Math.round(r1 / Math.max(r0, 1e-4) * 50) / 50, seg = o.seg || 10, top = r0 < 1e-4; return this.add(geo(`c${top ? 'x' : k}_${seg}_${o.open ? 1 : 0}`, () => new THREE.CylinderGeometry(top ? 1 : k, top ? 0 : 1, 1, seg, 1, !!o.open)), color, this.m(x, o.c ? y : y + h / 2, z, top ? r1 : r0, h, top ? r1 : r0, o.rx, o.ry, o.rz), o); }
   sph(x, y, z, rx, ry, rz, color, o = {}) { const s = o.seg || 10; return this.add(geo('s' + s, () => new THREE.SphereGeometry(1, s, Math.max(4, Math.round(s * .7)))), color, this.m(x, y, z, rx, ry, rz, o.rx, o.ry, o.rz), o); }
-  ico(x, y, z, rx, ry, rz, color, o = {}) { const d = o.d ?? 1; return this.add(geo('i' + d, () => new THREE.IcosahedronGeometry(1, d)), color, this.m(x, y, z, rx, ry, rz, o.rx, o.ry, o.rz), o); }
+  ico(x, y, z, rx, ry, rz, color, o = {}) { const d = o.d ?? 1; return this.add(geo('i' + d, () => bolaIco(d)), color, this.m(x, y, z, rx, ry, rz, o.rx, o.ry, o.rz), o); }
   tor(x, y, z, r, tube, color, o = {}) { const k = Math.round(tube / r * 100) / 100; const s = o.seg || 20; return this.add(geo(`t${k}_${s}_${o.arc || 0}`, () => new THREE.TorusGeometry(1, k, 6, s, o.arc || TAU)), color, this.m(x, y, z, r, r, r, o.rx, o.ry, o.rz), o); }
   // silinder antara dua titik
   rod(a, b, r0, r1, color, o = {}) {
@@ -148,7 +159,16 @@ export class GB {
     for (let i = 0; i < m.ix.length; i += 3) if (fl) this.i.push(m.ix[i] + off, m.ix[i + 2] + off, m.ix[i + 1] + off); else this.i.push(m.ix[i] + off, m.ix[i + 1] + off, m.ix[i + 2] + off); return this;
   }
   get empty() { return !this.p.length; }
+  // sesudah jadi mesh, bahan mentahnya dibuang
+  lepas() { this.p = this.n = this.c = this.i = this.t = this.w = this.s = null; }
+  // versi padat: arah 4 byte, warna 8 byte (yang keempat kosong, biar pas kelipatan 4)
+  padat() {
+    const g = new THREE.BufferGeometry(), v = this.p.length / 3, n = new Int8Array(v * 4), c = new Uint16Array(v * 4), N = this.n.a, C = this.c.a; for (let i = 0, a = 0, b = 0; i < v; i++, a += 4, b += 3) { n[a] = N[b]; n[a + 1] = N[b + 1]; n[a + 2] = N[b + 2]; c[a] = C[b]; c[a + 1] = C[b + 1]; c[a + 2] = C[b + 2]; }
+    g.setAttribute('position', new THREE.BufferAttribute(this.p.pas(), 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 4, true)); g.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(c, 4), 3, 0, true)); g.setAttribute('aMat', new THREE.BufferAttribute(this.t.pas(), 1));
+    const I = this.i.a.subarray(0, this.i.length); g.setIndex(new THREE.BufferAttribute(v < 65535 ? new Uint16Array(I) : I.slice(), 1)); g.computeBoundingSphere(); return g;
+  }
   build() {
+    if (!this.skin) return this.padat();
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aMat', new THREE.Float32BufferAttribute(this.t, 1));
     if (this.skin) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); for (let i = 0; i < this.sw.length; i += 4) { const w = this.sw[i] + this.sw[i + 1] + this.sw[i + 2] + this.sw[i + 3] || 1; for (let q = 0; q < 4; q++) this.sw[i + q] /= w; } g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4)); }
     g.setIndex(this.i); g.computeBoundingSphere(); return g;
