@@ -235,7 +235,12 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
 varying vec3 d;uniform vec3 zen,hor,sunC,sun,moon,cc;uniform float night,time,cloud;
 float h(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.07+3.1;a*=.5;}return s;}
+#ifdef RINGAN
+#define OK 2
+#else
+#define OK 5
+#endif
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<OK;i++){s+=a*n(p);p=p*2.07+3.1;a*=.5;}return s;}
 void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hor,zen,pow(smoothstep(.03,.8,y),.78));
  float s=max(dot(v,sun),0.);c+=sunC*(pow(s,900.)*4.*(1.-cloud*.8)+pow(s,18.)*.22+pow(s,4.)*.12);
  vec2 st=v.xz/(abs(v.y)+.35)*120.;float r=h(floor(st));c+=vec3(.9,.95,1.)*step(.985,r)*smoothstep(.45,.1,length(fract(st)-.5))*night*smoothstep(.02,.3,v.y)*(.5+.5*sin(time*2.+r*90.))*(1.-cloud);
@@ -265,8 +270,10 @@ void main(){vec2 uv=(w.xz-vec2(${X0}.,${Z0}.))/${(N - 1) * STEP}.;uv=(uv*${N - 1
  float sea=lvl>1.?0.:smoothstep(440.,600.,w.z);float far=distance(cameraPosition,w);
  vec2 a=texture2D(tN,w.xz*.035+time*vec2(.006,.012)).xy-.5,b=texture2D(tN,w.zx*.09+time*vec2(-.016,.011)).xy-.5,c=texture2D(tN,w.xz*.008+time*.002).xy-.5;
  float k=mix(.32,.75,sea)*(1.+rain*.5);vec2 d2=texture2D(tN,w.xz*.31+time*vec2(.03,-.022)).xy-.5;vec2 g=(a*1.1+b*.85+c*1.4+d2*.45*smoothstep(60.,4.,far))*k/(1.+far*.006);
- for(int i=0;i<8;i++){float t=time-rip[i].z;if(t<0.||t>3.2)continue;vec2 q=w.xz-rip[i].xy;float d=length(q);float s=d-t*1.7;g+=q/max(d,.05)*sin(s*9.)*exp(-s*s*5.)*rip[i].w*exp(-t*1.1);}
+ if(far<45.)for(int i=0;i<8;i++){float t=time-rip[i].z;if(t<0.||t>3.2)continue;vec2 q=w.xz-rip[i].xy;float d=length(q);float s=d-t*1.7;g+=q/max(d,.05)*sin(s*9.)*exp(-s*s*5.)*rip[i].w*exp(-t*1.1);}
+#ifndef RINGAN
  if(rain>.01&&far<50.){for(int i=0;i<2;i++){vec2 q=w.xz*(1.3+float(i)*.7)+float(i)*7.3;vec2 id=floor(q),f=fract(q)-.5;float r=h1(id);float t=fract(time*1.3+r);float d=length(f+(vec2(h1(id+3.),h1(id+5.))-.5)*.4);float s=d-t*.45;g+=normalize(f+1e-4)*sin(s*50.)*exp(-s*s*500.)*(1.-t)*.6*rain;}}
+#endif
  vec3 n=normalize(vec3(-g.x,1.,-g.y)),v=normalize(cameraPosition-w);float fr=.03+.97*pow(1.-max(dot(n,v),0.),4.6);
  vec3 r=reflect(-v,n);r.y=abs(r.y);vec3 sk=mix(hor,zen,pow(smoothstep(.03,.8,r.y),.78));
  if(useR>.5){vec2 q=rp.xy/rp.w+g*vec2(.10,.16);sk=mix(sk,texture2D(tR,clamp(q,.002,.998)).rgb,.88);}
@@ -408,7 +415,7 @@ void main(){vec2 uv=(w.xz-vec2(${X0}.,${Z0}.))/${(N - 1) * STEP}.;uv=(uv*${N - 1
     const sc = C('#9db8ff').lerp(C('#fff0cf'), day).lerp(C('#ff9a4a'), gold * .75); S.sunC.value.copy(sc).multiplyScalar(day * (1 - oc * .85));
     const L = el > -.06 ? U.sunDir.value : S.moon.value; const inten = el > -.06 ? 3.5 * smooth(-.06, .25, el) * (1 - oc * .66) : .85 * (1 - oc * .5);
     this.sun.color.copy(sc); this.sun.intensity = inten * (1 - gl * .7); const sr = this.shR, tx = 2 * sr / 2048; const fx = Math.round(focus.x / tx / 8) * tx * 8, fz = Math.round(focus.z / tx / 8) * tx * 8; this.sun.target.position.set(fx, focus.y, fz); this.sun.position.set(fx, focus.y, fz).addScaledVector(L, 200);
-    this.hemi.color.copy(C('#7d98d0').lerp(C('#d8ecff'), day)); this.hemi.groundColor.copy(C('#4a5474').lerp(C('#b0ae78'), day).lerp(C('#dfe8f0'), U.snow.value * .4 * day)); this.hemi.intensity = lerp(1.75, 1.9, day) * (1 + oc * .2) * (1 - gl * .38); this.hemi0 = this.hemi.intensity;
+    this.hemi.color.copy(C('#7d98d0').lerp(C('#d8ecff'), day)); this.hemi.groundColor.copy(C('#4a5474').lerp(C('#b0ae78'), day).lerp(C('#dfe8f0'), U.snow.value * .4 * day)); this.hemi.intensity = lerp(1.75, 1.9, day) * (1 + oc * .2) * (1 - gl * .38); this.hemi0 = this.hemi.intensity; (this.hemiC ||= new THREE.Color()).copy(this.hemi.color);
     const f = this.scene.fog; f.color.copy(hor).lerp(zen, .12); const vd = this.viewDist || 700, mist = 1 - .45 * oc - .25 * gold * (hour < 12 ? 1 : .2) - .12 * w.rain; f.near = vd * .2 * mist; f.far = vd * mist; this.fogR.value.set(f.near, f.far); this.litU.value = lerp(.16, 1, day) * (1 - oc * .3);
     this.rainU.value = this.rn; this.rain.visible = this.rn > .03; this.rain.material.uniforms.a.value = this.rn; this.seaAmp = this.ampU.value = .28 + .3 * this.rn + .1 * cl + (w.badai ? .5 : 0); this.iceU.value = U.snow.value;
     this.water.position.set(focus.x, this.air || 0, focus.z); this.day = day; this.gold = gold;
