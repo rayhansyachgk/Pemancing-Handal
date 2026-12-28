@@ -13,11 +13,11 @@ let cloud = null; // simpanan akun (hanya ada di versi link claude.ai)
 export const Save = {
   key: s => 'pemancing.save.' + s,
   read(s) { try { return JSON.parse(LS.get(this.key(s)) || mem[s] || 'null'); } catch { return null; } },
-  write(s) { const d = JSON.stringify({ ...G.S, saved: Date.now() }); mem[s] = d; const ok = LS.set(this.key(s), d); if (cloud) cloud.set(s, d); return ok || !!cloud; },
+  write(s) { if (!G.S?.look) return false; const d = JSON.stringify({ ...G.S, saved: Date.now() }); mem[s] = d; const ok = LS.set(this.key(s), d); if (cloud) cloud.set(s, d); return ok || !!cloud; },
   put(s, obj) { const d = JSON.stringify(obj); mem[s] = d; LS.set(this.key(s), d); if (cloud) cloud.set(s, d); },
   del(s) { delete mem[s]; LS.del(this.key(s)); if (cloud) cloud.del(s); },
   any() { return SLOTS.some(s => this.read(s)); },
-  latest() { return SLOTS.map(s => [s, this.read(s)]).filter(a => a[1]).sort((a, b) => b[1].saved - a[1].saved)[0]; },
+  latest() { return SLOTS.map(s => [s, this.read(s)]).filter(a => a[1]?.look).sort((a, b) => b[1].saved - a[1].saved)[0]; },
   settings() { try { return { ...DEF_SET, ...JSON.parse(LS.get('pemancing.set') || '{}') }; } catch { return { ...DEF_SET }; } }, hasSettings: () => !!LS.get('pemancing.set'), saveSettings() { LS.set('pemancing.set', JSON.stringify(G.set)); },
   // simpanan ikut akun: dipakai kalau game dibuka lewat link claude.ai
   async connect(onChange) { try { if (!window.claude?.use) return; const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); if (!db || !user) return; const id = await user.id(); if (!id) return; const col = db.collection('data/users/' + id); const busy = {}; const run = async s => { if (busy[s]?.on) return; busy[s].on = true; while (busy[s].next) { const f = busy[s].next; busy[s].next = null; try { await f(); } catch (e) { console.warn('simpan akun gagal', e?.message); } } busy[s].on = false; }; const q = (s, f) => { (busy[s] ||= {}).next = f; run(s); };

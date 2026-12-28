@@ -58,6 +58,7 @@ Coba di komputer sendiri: `npx wrangler dev`. Pasang: sambungkan repo ini di Clo
 - `js/ui.js`, `js/panels.js`, `js/studio.js` tampilan, toko, menu, pratinjau 3D
 - `js/main.js` loading, input, dan putaran utama
 - `js/daring.js` main bareng: sambungan, pemain lain, obrolan, lomba bareng
+- `js/laju.js` penjaga fps, `js/ringan.js` mode ringan yang nyala sendiri di komputer atau HP yang nggak kuat
 - `js/protokol.js` aturan dan bentuk pesan yang dipakai game dan server
 - `server/` server dunia bareng (`dunia.js` isinya, `index.js` pintu masuk Cloudflare)
 - `alat/situs.mjs` pembuat versi website

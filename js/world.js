@@ -235,7 +235,12 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
 varying vec3 d;uniform vec3 zen,hor,sunC,sun,moon,cc;uniform float night,time,cloud;
 float h(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.07+3.1;a*=.5;}return s;}
+#ifdef RINGAN
+#define OK 2
+#else
+#define OK 5
+#endif
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<OK;i++){s+=a*n(p);p=p*2.07+3.1;a*=.5;}return s;}
 void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hor,zen,pow(smoothstep(.03,.8,y),.78));
  float s=max(dot(v,sun),0.);c+=sunC*(pow(s,900.)*4.*(1.-cloud*.8)+pow(s,18.)*.22+pow(s,4.)*.12);
  vec2 st=v.xz/(abs(v.y)+.35)*120.;float r=h(floor(st));c+=vec3(.9,.95,1.)*step(.985,r)*smoothstep(.45,.1,length(fract(st)-.5))*night*smoothstep(.02,.3,v.y)*(.5+.5*sin(time*2.+r*90.))*(1.-cloud);
@@ -265,8 +270,10 @@ void main(){vec2 uv=(w.xz-vec2(${X0}.,${Z0}.))/${(N - 1) * STEP}.;uv=(uv*${N - 1
  float sea=lvl>1.?0.:smoothstep(440.,600.,w.z);float far=distance(cameraPosition,w);
  vec2 a=texture2D(tN,w.xz*.035+time*vec2(.006,.012)).xy-.5,b=texture2D(tN,w.zx*.09+time*vec2(-.016,.011)).xy-.5,c=texture2D(tN,w.xz*.008+time*.002).xy-.5;
  float k=mix(.32,.75,sea)*(1.+rain*.5);vec2 d2=texture2D(tN,w.xz*.31+time*vec2(.03,-.022)).xy-.5;vec2 g=(a*1.1+b*.85+c*1.4+d2*.45*smoothstep(60.,4.,far))*k/(1.+far*.006);
- for(int i=0;i<8;i++){float t=time-rip[i].z;if(t<0.||t>3.2)continue;vec2 q=w.xz-rip[i].xy;float d=length(q);float s=d-t*1.7;g+=q/max(d,.05)*sin(s*9.)*exp(-s*s*5.)*rip[i].w*exp(-t*1.1);}
+ if(far<45.)for(int i=0;i<8;i++){float t=time-rip[i].z;if(t<0.||t>3.2)continue;vec2 q=w.xz-rip[i].xy;float d=length(q);float s=d-t*1.7;g+=q/max(d,.05)*sin(s*9.)*exp(-s*s*5.)*rip[i].w*exp(-t*1.1);}
+#ifndef RINGAN
  if(rain>.01&&far<50.){for(int i=0;i<2;i++){vec2 q=w.xz*(1.3+float(i)*.7)+float(i)*7.3;vec2 id=floor(q),f=fract(q)-.5;float r=h1(id);float t=fract(time*1.3+r);float d=length(f+(vec2(h1(id+3.),h1(id+5.))-.5)*.4);float s=d-t*.45;g+=normalize(f+1e-4)*sin(s*50.)*exp(-s*s*500.)*(1.-t)*.6*rain;}}
+#endif
  vec3 n=normalize(vec3(-g.x,1.,-g.y)),v=normalize(cameraPosition-w);float fr=.03+.97*pow(1.-max(dot(n,v),0.),4.6);
  vec3 r=reflect(-v,n);r.y=abs(r.y);vec3 sk=mix(hor,zen,pow(smoothstep(.03,.8,r.y),.78));
  if(useR>.5){vec2 q=rp.xy/rp.w+g*vec2(.10,.16);sk=mix(sk,texture2D(tR,clamp(q,.002,.998)).rgb,.88);}
