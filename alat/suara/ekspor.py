@@ -11,7 +11,7 @@ def satu(n):
     for t,yy,zz in zip(H,Y,Z):
         q=S[t['id']][t['k']];s=q['t'];hoam=s.startswith('Hoa');hm=s.startswith('Hmph');r='hoam' if hoam else 'hmph' if hm else q['r']
         if s.startswith('Pfft') or s.startswith('Haha'):r='ketawa'
-        jelek=(hm and t['dur']>1.2) or (not hm and not hoam and not (1.65<=t['ps']<=11.5)) or t['dur']<.12 or (yy!=t['id'] and abs(zz)>.25)
+        jelek=(hm and t['dur']>1.2) or (not hm and not hoam and not (2.4<=t["ps"]<=14.5)) or t['dur']<.12 or (yy!=t['id'] and abs(zz)>.25)
         # suara orang lain nyelip: bagian panjang yang nadanya jauh dari orangnya
         lain=[i for i in mu if i!=t['id']][0]
         if jelek:buang.append((t['id'],s[:40],round(t['ps'],1),round(t['dur'],1)));continue

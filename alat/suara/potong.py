@@ -38,6 +38,7 @@ def telinga(n,M,akhir):
         return v
     o={}
     for q in json.load(open(K+n+'.w.json')):
+        if isinstance(q,list) and q and isinstance(q[0],str) and q[0].strip(". ").isdigit():q[0]=int(q[0].strip(". "))
         if isinstance(q,list) and len(q)==3 and q[1] is not None and q[0]<M:o[q[0]]=[u(q[1]),u(q[2])]
     m=max((v[1] for v in o.values()),default=0)
     if m>akhir+4:o={k:[x-40*(x//100) if x>=100 else x for x in v] for k,v in o.items()}
