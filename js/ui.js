@@ -1,7 +1,7 @@
 // Tampilan dasar: ikon, HUD, dialog, notifikasi, kartu tangkapan, papan lomba, transisi.
 import { FI, RAR, HAB, SEASONS, BASE, AROMA, RODS, CTYPE, NI, baitName, CARS, BOATS } from './data.js';
 import { clamp, lerp, rp, kg, esc, U } from './util.js';
-import { G, xpNeed, season, sday, year, clock, namaBagian, weather, maxEn, cap, fest, SLOTS } from './core.js';
+import { G, hariIni, xpNeed, season, sday, year, clock, namaBagian, weather, maxEn, cap, fest, SLOTS } from './core.js';
 import { MAXLV, TAHAP, tahap } from './umur.js';
 import { Suara } from './suara.js';
 import { Audio } from './audio.js';
@@ -61,7 +61,7 @@ export class UI {
     const b = S.cur.split('.'), n = S.bait[S.cur] || 0; this.heq.innerHTML = `<span class="chip"><i style="background:${RODS[S.rod].c[0]}"></i>${esc(RODS[S.rod].n)}${S.rods[S.rod] ? ' +' + S.rods[S.rod] : ''}</span><span class="chip ${n < 3 ? 'w' : ''}"><i style="background:${b[1] === 'polos' ? BASE[b[0]].c : AROMA[b[1]].c}"></i>${esc(baitName(S.cur))} x${n}</span><span class="chip ${S.fish.length >= cap() ? 'w' : ''}">${ic('fish')}${S.fish.length}/${cap()}</span>`;
   }
   navi() { const t = G.naviText?.() || ''; if (!this.hnv) return; this.hnv.hidden = !t; if (t !== this.nvt || !this.hnv.innerHTML) { this.nvt = t; this.hnv.innerHTML = t && ic('pin') + '<span>' + t + '</span>'; } }
-  tick(dt) { this.hudT -= dt; if (this.hudT > 0) return; this.hudT = .25; const S = G.S; if (!S) return; this.navi(); { const h = `${clock()} <small>${namaBagian()}</small>`; if (this.jam !== h) this.hck.innerHTML = this.jam = h; } const s = SEASONS[season()]; this.hdt.innerHTML = `<span class="ss" style="background:${['#c43c6c', '#1f5fc4', '#a85a00', '#8f3f22', '#2a6f96'][season()]}">${s.n}</span> ${HARI[(S.day - 1) % 7]} ${sday()}, ${weather().n}`; this.hen.style.width = S.en / maxEn() * 100 + '%'; }
+  tick(dt) { this.hudT -= dt; if (this.hudT > 0) return; this.hudT = .25; const S = G.S; if (!S) return; this.navi(); { const h = `${clock()} <small>${namaBagian()}</small>`; if (this.jam !== h) this.hck.innerHTML = this.jam = h; } const s = SEASONS[season()]; this.hdt.innerHTML = `<span class="ss" style="background:${['#c43c6c', '#1f5fc4', '#a85a00', '#8f3f22', '#2a6f96'][season()]}">${s.n}</span> ${HARI[(hariIni() - 1) % 7]} ${sday()}, ${weather().n}`; this.hen.style.width = S.en / maxEn() * 100 + '%'; }
   hints(list) { const k = JSON.stringify(list); if (k === this.hk) return; this.hk = k; this.hhi.innerHTML = list.map(([a, t, i]) => `<span>${ic(i)}<kbd>${a}</kbd>${esc(t)}</span>`).join(''); }
   keys(list) { const k = JSON.stringify(list); if (k === this.kk) return; this.kk = k; this.hky.innerHTML = list.map(([a, t]) => `<div>${esc(t)} <kbd>${a}</kbd></div>`).join(''); }
   speed(v, note = '') { this.hsp.hidden = v === null; if (v !== null) { const t = Math.round(v) + '<small>km/jam' + (note ? '<br>' + note : '') + '</small>'; if (t !== this.sv) { this.sv = t; this.hsp.innerHTML = t; } } }

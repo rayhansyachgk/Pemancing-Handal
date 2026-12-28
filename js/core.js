@@ -28,10 +28,12 @@ export function newState(name, look) {
   return { v: 2, name, look: { ...look, top: look.top || 'kaos', bottom: 'pendek', hat: 'tidak', shoes: 'sandal' }, money: 500, xp: 0, lv: 1, day: 1, t: 7 * 60, pos: null, bait: { 'cacing.polos.tidak': 12, 'adonan.polos.tidak': 6 }, cur: 'cacing.polos.tidak', rods: { bambu: 0 }, rod: 'bambu', wear: { top: ['kaos'], bottom: ['pendek'], hat: ['tidak'], shoes: ['sandal'] }, fish: [], food: {}, veg: {}, seed: { lobak: 2 }, buff: null, en: 100, cars: ['sepeda'], car: 'sepeda', boats: [], boat: null, rent: null, house: 0, eq: {}, aqua: [], dex: {}, npc: {}, quests: [], qlog: {}, story: 0, prog: {}, cups: {}, tro: [], won: 0, ent: 0, garden: Array(18).fill(null), pet: null, fame: 0, fest: {}, acara: {}, job: null, kj: {}, resto: { x: 0, ord: [], stok: 0, sd: 0, baru: 1 }, museum: { cap: {}, had: [] }, cday: {}, stat: { cast: 0, sold: 0, lost: 0, cook: 0 }, played: 0 };
 }
 export const xpNeed = l => Math.round(150 * Math.pow(l, 1.4) / 10) * 10; // makin tinggi makin lama, puncaknya level 50
-export const season = (d = G.S.day) => Math.floor((d - 1) / SEASON_DAYS) % 5;
-export const sday = (d = G.S.day) => (d - 1) % SEASON_DAYS + 1;
-export const year = (d = G.S.day) => Math.floor((d - 1) / (SEASON_DAYS * 5)) + 1;
-export const fest = (d = G.S.day) => FEST.find(f => f.s === season(d) && f.d === sday(d));
+// hari di dunia: kalau lagi main bareng, semua orang pakai hari yang sama
+export const hariIni = () => G.dunia?.hari ?? G.S.day;
+export const season = (d = hariIni()) => Math.floor((d - 1) / SEASON_DAYS) % 5;
+export const sday = (d = hariIni()) => (d - 1) % SEASON_DAYS + 1;
+export const year = (d = hariIni()) => Math.floor((d - 1) / (SEASON_DAYS * 5)) + 1;
+export const fest = (d = hariIni()) => FEST.find(f => f.s === season(d) && f.d === sday(d));
 export const hour = () => G.S.t / 60;
 export const isNight = (h = hour()) => h < 5.5 || h >= 18.5;
 export const clock = (t = G.S.t) => String(Math.floor(t / 60) % 24).padStart(2, '0') + '.' + String(Math.floor(t % 60 / 10) * 10).padStart(2, '0');
@@ -49,7 +51,7 @@ export const namaBagian = h => ['Pagi', 'Siang', 'Sore', 'Malam'][bagian(h)];
 const CK = new Map(), cuacaHari = d => { if (CK.has(d)) return CK.get(d); if (CK.size > 40) CK.clear(); const T = PELUANG[season(d)], out = []; for (let i = 0; i < 4; i++) { const r = rng(d * 7919 + 13 + i * 101); if (i && r() < .42) { out.push(out[i - 1]); continue; } let k = r() * 100, id = 'cerah'; for (const q in T) { id = q; if ((k -= T[q]) < 0) break; } if (CUACA[id].badai && (d < 4 || i && out[i - 1] === id)) id = season(d) === 4 ? 'lebat' : 'hujan'; if (fest(d) && CUACA[id].rain > .5) id = 'mendung'; out.push(id); } CK.set(d, out); return out; };
 const lengkap = (id, d) => ({ rain: 0, wind: 1, gelap: 0, badai: 0, ...CUACA[id], id, snow: season(d) === 4 ? 1 : 0 });
 // tanpa isi: cuaca sekarang. Dengan hari: ringkasan cuaca paling berat di hari itu
-export function weather(d) { const D = d ?? G.S.day, L = cuacaHari(D); if (d === undefined) { if (G.paksa?.cuaca) { const k = G.paksa.cuaca; return { ...lengkap(G.contest && CUACA[k].badai ? 'hujan' : k, D), snow: season() === 4 ? 1 : 0 }; } const h = hour(); let id = L[h < 4.5 ? 0 : bagian(h)]; if (G.contest && CUACA[id].badai) id = season() === 4 ? 'lebat' : 'hujan'; return lengkap(id, D); } return lengkap([...L].sort((a, b) => URUT.indexOf(b) - URUT.indexOf(a))[0], D); }
+export function weather(d) { const D = d ?? hariIni(), L = cuacaHari(D); if (d === undefined) { if (G.paksa?.cuaca) { const k = G.paksa.cuaca; return { ...lengkap(G.contest && CUACA[k].badai ? 'hujan' : k, D), snow: season() === 4 ? 1 : 0 }; } const h = hour(); let id = L[h < 4.5 ? 0 : bagian(h)]; if (G.contest && CUACA[id].badai) id = season() === 4 ? 'lebat' : 'hujan'; return lengkap(id, D); } return lengkap([...L].sort((a, b) => URUT.indexOf(b) - URUT.indexOf(a))[0], D); }
 export const ramalan = d => { const L = cuacaHari(d), out = []; L.forEach((id, i) => { if (i && L[i - 1] === id) return; out.push(`${BAGIAN[i]} ${CUACA[id].n.toLowerCase()}`); }); return out.length > 1 ? out.join(', ') : 'seharian ' + CUACA[L[0]].n.toLowerCase(); };
 export const cap = () => 12 + 8 * (G.S.eq.kulkas || 0);
 export const maxEn = () => 100 + 20 * (G.S.eq.kasur || 0);
@@ -64,7 +66,7 @@ export const AKRAB = ['Belum kenal', 'Kenalan', 'Teman', 'Teman dekat', 'Sahabat
 export function friend(id, n) { const o = G.S.npc[id] ||= { f: 0 }; const h = hearts(id); o.f += n * (fest()?.id === 'hanami' ? 2 : 1); const k = hearts(id); if (k > h) { Audio.fx('quest'); const N = NI[id] || G.sosial.info(id); G.ui.toast(`${N.n} sekarang ${AKRAB[k].toLowerCase()} (level ${k}).`, 'good'); G.sosial?.naik(id, k); if (N.shop && (k === 3 || k === 5)) G.ui.toast(`${N.n} kasih diskon ${k === 3 ? 10 : 20}% buat kamu.`, 'good'); if (id === 'nenek' && k >= 2 && !G.S.recipe) { G.S.recipe = 1; G.ui.toast('Dapat resep rahasia: Nabe hangat.', 'good'); } } }
 export const disc = id => { const h = hearts(id); return h >= 5 ? .8 : h >= 3 ? .9 : 1; };
 // harga pasar: tiap hari ada tiga ikan yang dicari
-export function market(city, d = G.S.day) { const r = rng(d * 31 + (city ? 7 : 0)), ids = Object.keys(FI).filter(i => i !== 'sepatu' && FI[i].sea.includes(season(d)) && FI[i].r < 4 && (city || !FI[i].hab.every(h => h === 'lepas'))); const hot = {}; while (Object.keys(hot).length < 3) hot[r.pick(ids)] = 1.4 + r() * .6; return hot; }
+export function market(city, d = hariIni()) { const r = rng(d * 31 + (city ? 7 : 0)), ids = Object.keys(FI).filter(i => i !== 'sepatu' && FI[i].sea.includes(season(d)) && FI[i].r < 4 && (city || !FI[i].hab.every(h => h === 'lepas'))); const hot = {}; while (Object.keys(hot).length < 3) hot[r.pick(ids)] = 1.4 + r() * .6; return hot; }
 export function sellPrice(f, city, d) { let p = fishPrice(f.id, f.w) * (city ? 1.25 : 1) * (market(city, d)[f.id] || 1); return Math.round(p * (f.q || 1) / 10) * 10; }
 export const rodPow = id => RODS[id].pow * (1 + .12 * (G.S.rods[id] || 0));
 export const ev = (type, data = {}) => G.story?.on(type, data);

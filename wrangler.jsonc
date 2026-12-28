@@ -1,0 +1,11 @@
+{
+  // Website dan server main bareng PEMANCING HANDAL di Cloudflare Workers (cukup paket gratis)
+  "name": "pemancing-handal",
+  "main": "server/index.js",
+  "compatibility_date": "2026-09-01",
+  "build": { "command": "node alat/situs.mjs" },
+  "assets": { "directory": "./situs", "binding": "ASSETS", "run_worker_first": ["/dunia/*"] },
+  "durable_objects": { "bindings": [{ "name": "DUNIA", "class_name": "DuniaBareng" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DuniaBareng"] }],
+  "observability": { "enabled": true }
+}

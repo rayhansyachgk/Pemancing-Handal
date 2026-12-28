@@ -8,6 +8,7 @@ import { ACARA, HARI, hariKe } from './agenda.js';
 import { PLACES } from './peta.js';
 import { fishSVG } from './ui.js';
 import { Audio } from './audio.js';
+import { Suara } from './suara.js';
 
 const KUNCI = 'pemancing.sebelum-tes', TAB = [['waktu', 'Cuaca'], ['kendaraan', 'Kendaraan'], ['ikan', 'Ikan'], ['lomba', 'Lomba'], ['tempat', 'Tempat'], ['acara', 'Acara'], ['warga', 'Warga'], ['aku', 'Karakter'], ['cerita', 'Cerita'], ['adegan', 'Cut scene']];
 const SALJU = ['salju', 'lebat', 'beku'], AIR = ['gerimis', 'hujan', 'badai'];
@@ -40,7 +41,7 @@ export function pasangTes(A) {
     lomba: () => G.contest ? h('Lomba lagi jalan') + g([['menang', 'Langsung menang', 'gold'], ['kalah', 'Selesai sekarang']]) : h('Tempat') + g(Object.keys(VENUES).map(k => ['lv:' + k, VENUES[k].n]), lm.v) + h('Tipe') + g(Object.keys(CTYPE).map(k => ['lt:' + k, CTYPE[k].n]), lm.t) + h('Waktu') + g([['ln:0', 'Siang'], ['ln:1', 'Malam']], lm.n) + g([['lomba', 'Mulai lomba ini', 'red']]) + h('Kejuaraan cerita') + g(Object.keys(STORY_CUPS).map(k => ['piala:' + k, STORY_CUPS[k].n])),
     tempat: () => h('Pindah ke') + g(PLACES.filter(p => T.pts[p[1]]).map(p => ['ke:' + p[1], p[0]])) + h('Masuk ruangan') + g(RUANG.map(r => ['masuk:' + r[0], r[1]])) + h('Buka toko dari sini') + g(TOKO.map(t => ['toko:' + t[0], t[1]])),
     acara: () => h('Acara mingguan') + g(ACARA.map(a => ['acara:' + a.id, a.n])) + h('Festival musim') + g(FEST.map(f => ['fest:' + f.id, f.n])) + h('Kebun belakang rumah') + g([['kebun:tanam', 'Tanam semua petak'], ['kebun:matang', 'Langsung matang'], ['ke:kebun', 'Pergi ke kebun']]) + h('Kejadian') + g([['begal', 'Dicegat Mas Jarwo'], ['koran', 'Baca koran'], ['mading', 'Lihat mading']]),
-    warga: () => `<p class="nt">Pilih orangnya, nanti kamu langsung ada di depannya.</p>` + g(NPC.map(n => ['orang:' + n.id, n.n])) + h('Keakraban semua warga') + g([['akrab:0', 'Belum kenal'], ['akrab:15', 'Teman dekat'], ['akrab:40', 'Kayak keluarga']]) + h('Suasana hati semua warga') + g([['marah:1', 'Lagi marah'], ['marah:0', 'Normal']]),
+    warga: () => `<p class="nt">Pilih orangnya, nanti kamu langsung ada di depannya.</p>` + g(NPC.map(n => ['orang:' + n.id, n.n])) + h('Dengerin suaranya') + g(NPC.map(n => ['suara:' + n.id, n.n])) + h('Keakraban semua warga') + g([['akrab:0', 'Belum kenal'], ['akrab:15', 'Teman dekat'], ['akrab:40', 'Kayak keluarga']]) + h('Suasana hati semua warga') + g([['marah:1', 'Lagi marah'], ['marah:0', 'Normal']]),
     aku: () => h(`Umur, sekarang level ${S().lv}`) + g(TAHAP.map(t => ['lvl:' + (t.lv ?? 1), t.n + ', level ' + (t.lv ?? 1)]), S().lv) + g([['naik:1', 'Naik 1 level'], ['naik:5', 'Naik 5 level']]) + h('Punya semua') + g([['semua', 'Semua joran, baju, kendaraan, dan rumah', 'gold'], ['uang', 'Uang ¥9.999.999'], ['energi', 'Energi penuh'], ['bukuikan', 'Buku ikan lengkap']]) + h('Joran yang dipakai') + g(Object.keys(RODS).map(k => ['joran:' + k, RODS[k].n]), S().rod) + h('Peliharaan') + g([['hewan:kucing', 'Kucing'], ['hewan:anjing', 'Anjing Shiba'], ['hewan:', 'Nggak ada']], S().pet?.k || ''),
     adegan: () => `<p class="nt">Tonton cut scene mana aja. Ceritamu nggak berubah.</p>` + h('Festival') + g(FEST.map(f => ['adg:f:' + f.id, f.n])) + h('Acara mingguan') + g(ACARA.map(a => ['adg:a:' + a.id, a.n])) + h('Lomba') + '<p class="nt">Cut scene lomba muncul waktu lombanya mulai dan selesai. Bukanya lewat bagian Lomba.</p>' + STORY.map((c, i) => (i && STORY[i - 1].ch === c.ch ? '' : h(`Bab ${c.ch}, ${c.t}`)) + g([['adg:c:' + i, c.txt]])).join(''),
     cerita: () => `<p class="nt">Lompat ke bagian cerita mana aja. Ceritanya langsung mulai dari situ.</p>` + STORY.map((c, i) => (i && STORY[i - 1].ch === c.ch ? '' : h(`Bab ${c.ch}, ${c.t}`)) + g([['cerita:' + i, c.txt]], S().story)).join(''),
@@ -49,6 +50,7 @@ export function pasangTes(A) {
   const dilomba = f => (...a) => { if (G.contest) { lawan(); return; } f(...a); };
   const mulai = c => { ui.close(1); catat(); G.trans(() => { keluar(); siang(); A.life.begin({ ...c }); A.segar(); }); };
   const AKSI = {
+    suara: id => { const n = NPC.find(q => q.id === id), L = [...n.talk || [], ...n.story || []]; Suara.bicara(L[Math.floor(Math.random() * L.length)], n); },
     set: a => { const [k, v] = a.split(':'); pk[k] = +v; ui.refresh(); },
     jam: dilomba(a => { catat(); jam(+a); ui.close(); A.segar(); ui.hud(true); G.setMusic(); ok('Sekarang ' + clock() + '.'); }),
     cuaca: dilomba(a => { const m = SALJU.includes(a) && season() !== 4 ? 4 : AIR.includes(a) && season() === 4 ? 1 : -1; const set = () => { pk.cuaca = a || null; A.segar(); }; if (m < 0) { catat(); set(); ui.close(); ok(a ? 'Cuacanya jadi ' + CUACA[a].n.toLowerCase() + '.' : 'Cuacanya ikut musim lagi.'); } else jalan0(() => { musim(m); set(); }, `${CUACA[a].n}, musimnya pindah ke ${SEASONS[m].n.toLowerCase()}.`); }),
