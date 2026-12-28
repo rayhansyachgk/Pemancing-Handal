@@ -1,5 +1,5 @@
-// Suara warga: bahasa bikinan sendiri (Kawago). Yang kedengeran rekaman Gemini dari folder suara/;
-// kalau rekamannya belum atau gagal kemuat, gamenya ngucapin sendiri lewat rakit().
+// Suara warga: rekaman Gemini berbahasa Jepang dari folder suara/, tulisannya tetap Indonesia (terjemahannya di alat/suara/jepang.json).
+// Kalau rekamannya gagal kemuat, gamenya ngucapin sendiri pakai bahasa bikinan (Kawago) lewat rakit().
 // Tiap kata Indonesia selalu jadi kata Kawago yang sama, dan nama orang tetap kedengeran namanya.
 import { clamp, lerp, hashStr, rng } from './util.js';
 import { NPC, NI } from './data.js';
@@ -7,7 +7,7 @@ import { G } from './core.js';
 import { Audio } from './audio.js';
 import { rasaTeks } from './muka.js';
 import { tahap } from './umur.js';
-import { KLIP, RASA_KLIP } from './suara-data.js';
+import { KLIP, RASA_KLIP, SIDIK } from './suara-data.js';
 
 // === KAMUS === kata yang sering dipakai punya bentuk sendiri, sisanya dibentuk dari bunyi kata aslinya
 const KAMUS = { ikan: 'niko', mancing: 'tsuro', pancing: 'tsuro', pemancing: 'tsuroka', kail: 'toki', joran: 'sao', umpan: 'papu', air: 'sua', kali: 'kawa', sungai: 'kawa', laut: 'maro', danau: 'mizu', hujan: 'ameru', perahu: 'fune', kapal: 'funaro', kampung: 'sato', kota: 'minago', rumah: 'yuka', kakek: 'joji', nenek: 'baba', ibu: 'mamo', bapak: 'topa', anak: 'kobi', nak: 'kobi', kak: 'nisa', makan: 'tabe', masak: 'nabe', uang: 'zeni', duit: 'zeni', juara: 'kachiru', lomba: 'kisoi', menang: 'kachi', kalah: 'make', pagi: 'asari', siang: 'hiru', sore: 'yuko', malam: 'yoru', halo: 'oyu', hai: 'oyu', permisi: 'sumari', makasih: 'arika', terima: 'ari', kasih: 'ka', maaf: 'gomena', tolong: 'tanomi', ayo: 'saiko', yuk: 'saiko', iya: 'nai', ya: 'ne', nggak: 'ma', tidak: 'ma', bukan: 'mane', jangan: 'mada', aku: 'wato', gue: 'ore', gua: 'ore', kamu: 'nata', lu: 'ome', kita: 'wami', dia: 'kano', mereka: 'kanora', ini: 'ko', itu: 'so', di: 'ni', ke: 'e', dari: 'kara', dan: 'to', sama: 'tomo', buat: 'tame', yang: 'no', besar: 'ogi', gede: 'ogi', kecil: 'chibi', bagus: 'yoshi', enak: 'umai', segar: 'nama', hari: 'hi', besok: 'asu', apa: 'nani', siapa: 'dare', mana: 'doko', kenapa: 'naze', satu: 'hito', dua: 'futa', tiga: 'mitsu', dunia: 'sekaru', pulang: 'kaeri', pergi: 'iku', lihat: 'miru', dapat: 'tore', dapet: 'tore', tunggu: 'mate', awas: 'abuna' };
@@ -66,7 +66,7 @@ export function rakit(teks, V, rasa = 'senyum', acak = 1) {
 
 // === REKAMAN === satu berkas per suara, isinya mp3 pendek yang disambung. KLIP nyatet letak byte tiap potongan
 const isi = new Map(); // nama suara -> { q: janji, d: byte yang sudah kemuat, x: gagal }
-function muat(v) { let m = isi.get(v); if (m && !(m.x && performance.now() > m.x)) return m; m = { d: null, x: 0 }; m.q = fetch(`suara/${v}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(d => m.d = d).catch(e => { console.warn('rekaman', v, e); m.x = performance.now() + 60000; return null; }); isi.set(v, m); return m; }
+function muat(v) { let m = isi.get(v); if (m && !(m.x && performance.now() > m.x)) return m; m = { d: null, x: 0 }; m.q = fetch(`suara/${v}.mp3?${SIDIK}`) /* sidiknya ganti tiap rekaman baru, biar browser nggak makai simpanan lama yang letak potongannya beda */.then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(d => m.d = d).catch(e => { console.warn('rekaman', v, e); m.x = performance.now() + 60000; return null; }); isi.set(v, m); return m; }
 const PRIA = ['jiro', 'aki', 'ren', 'leo', 'dealer', 'pasarkota', 'taro', 'drsagara'], WANITA = ['mika', 'budi', 'yuki', 'hana', 'rin', 'emi', 'agen', 'umi', 'ibu'], KAKEK = ['warung', 'kenji', 'broto', 'kapten', 'tani'], NENEK = ['nenek', 'kinoko'];
 const TITIP = { guru: 'drsagara', pedagang: 'pasarkota', panitia: 'emi', juri: 'hana', penjaga: 'warung', radio: 'aki' };
 // orang yang nggak punya rekaman sendiri minjem suara yang cocok, tingginya digeser sedikit biar nggak kembar

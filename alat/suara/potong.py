@@ -16,7 +16,8 @@ def nada(x):
         if a[k]>.45:o.append(sr/k)
     return (float(np.median(o)),len(o)) if o else (0,0)
 def suku(u):
-    import re;return max(1,len(re.findall('[aeiou]+',u.lower())))
+    # kira-kira jumlah ketukan Jepang: kana satu, kanji sekitar dua, kana kecil nempel ke depannya
+    return max(1,sum(2 if '\u4e00'<=c<='\u9fff' or c=='\u3005' else 1 for c in u if '\u3040'<=c<='\u30ff' or '\u4e00'<=c<='\u9fff' or c=='\u3005')-sum(c in 'ゃゅょャュョ' for c in u))
 def potongan(x,jeda=9):
     d=bingkai(x);on=d>-42;c=[];i=0
     while i<len(on):
@@ -37,6 +38,7 @@ def telinga(n,M,akhir):
         return v
     o={}
     for q in json.load(open(K+n+'.w.json')):
+        if isinstance(q,list) and q and isinstance(q[0],str) and q[0].strip(". ").isdigit():q[0]=int(q[0].strip(". "))
         if isinstance(q,list) and len(q)==3 and q[1] is not None and q[0]<M:o[q[0]]=[u(q[1]),u(q[2])]
     m=max((v[1] for v in o.values()),default=0)
     if m>akhir+4:o={k:[x-40*(x//100) if x>=100 else x for x in v] for k,v in o.items()}
@@ -59,7 +61,7 @@ def jajar(n,cetak=0,cap=None,pw=None):
             for b in range(a,N+1):
                 for c in range(max(a-1,b-18),b):
                     if Q[a-1,c]>=INF:continue
-                    v=Q[a-1,c]+abs(np.log((cum[b]-cum[c])/h))*1.6+pcs[b][z]-pcs[c][z]-min(G[b-1],.8)*1.5+sum(min(g,.8) for g in G[c:b-1])*.8
+                    v=Q[a-1,c]+abs(np.log((cum[b]-cum[c])/h))*1.6+pcs[b][z]-pcs[c][z]-min(G[b-1],.8)*1.5+(4 if G[b-1]<.35 and b<N else 0)+sum(min(g,.8) for g in G[c:b-1])*.8
                     if tk:v+=min(cap,abs(C[c][0]/100-tk[0]))*.8+min(cap,abs(C[b-1][1]/100-tk[1]))*.8
                     if v<Q[a,b]:Q[a,b]=v;B[a,b]=c
         r=[];b=N
