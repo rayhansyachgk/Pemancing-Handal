@@ -1,2 +1,5 @@
 __pycache__/
 gudang.pkl
+situs/
+.wrangler/
+node_modules/

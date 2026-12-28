@@ -26,6 +26,15 @@ Di HP semua tombol muncul di layar. Simpanan ada 5 slot plus autosave, disimpan 
 
 Tambahkan `#uji` di alamat buat mode tes: loop gambar berhenti dan fungsi permainan bisa dipanggil lewat `window.PH`.
 
+## Main bareng di website
+Versi website itu versi resmi: `alat/situs.mjs` menyalin game ke `situs/` dan mematikan `VERSI_TES`, jadi menu tes nggak ikut. Servernya Cloudflare Worker dengan satu Durable Object per dunia, maksimal 250 orang per dunia (`MAKS` di `js/protokol.js`).
+
+- Dunia umum terbuka buat siapa aja. Dunia sendiri pakai kode, link undangannya `?dunia=KODE`.
+- Jam, musim, dan cuaca sama buat semua orang di dunia itu, satu hari game 20 menit. Cerita, uang, dan simpanan tetap punya masing-masing, di browser masing-masing.
+- Hasil tangkapan dihitung di browser pemain, server cuma mengecek batas wajarnya. Jadi lomba bareng belum kebal curang.
+
+Coba di komputer sendiri: `npx wrangler dev`. Pasang: sambungkan repo ini di Cloudflare (Workers & Pages), setelannya sudah ada di `wrangler.jsonc`. Tiap ada perubahan di `main`, website ikut diperbarui.
+
 ## Isi
 - `index.html` halaman, gaya tampilan, dan wadah menu
 - `js/data.js` ikan, umpan, joran, toko, warga, cerita, lomba, festival
@@ -48,4 +57,8 @@ Tambahkan `#uji` di alamat buat mode tes: loop gambar berhenti dan fungsi permai
 - `js/player.js` gerak, kendaraan, perahu, kamera
 - `js/ui.js`, `js/panels.js`, `js/studio.js` tampilan, toko, menu, pratinjau 3D
 - `js/main.js` loading, input, dan putaran utama
+- `js/daring.js` main bareng: sambungan, pemain lain, obrolan, lomba bareng
+- `js/protokol.js` aturan dan bentuk pesan yang dipakai game dan server
+- `server/` server dunia bareng (`dunia.js` isinya, `index.js` pintu masuk Cloudflare)
+- `alat/situs.mjs` pembuat versi website
 - `test/` halaman untuk melihat model satu per satu

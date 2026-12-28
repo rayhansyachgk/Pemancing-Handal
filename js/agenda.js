@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { FISH, FI, BASE, SEASONS, SEASON_DAYS, FEST, NPC, NI, RECIPES, STORY } from './data.js';
 import { GB, MAT, U, TAU, rng, clamp, dist2, esc, rp, kg } from './util.js';
-import { G, season, sday, fest, weather, ramalan, market, hour, money, pay, xp, energy, friend, sellPrice, ev } from './core.js';
+import { G, hariIni, season, sday, fest, weather, ramalan, market, hour, money, pay, xp, energy, friend, sellPrice, ev } from './core.js';
 import { fishMesh, trophy } from './models.js';
 import { ic, fishSVG } from './ui.js';
 import { Audio } from './audio.js';
@@ -10,7 +10,7 @@ import { cari } from './daerah.js';
 import { payung, meja, nobori } from './ramai.js';
 
 export const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-export const hariKe = (d = G.S.day) => (d - 1) % 7;
+export const hariKe = (d = hariIni()) => (d - 1) % 7;
 // id, nama, hari, jam buka, tempat (titik di peta), keterangan, hadiah
 export const ACARA = [
   { id: 'kelas', n: 'Kelas mancing', h: [0], j: [7, 18], at: 'kali', di: 'Kali kampung', c: '#2f8f8a', t: 'Jawab tiga pertanyaan Pak Guru soal ikan.', r: 'EXP dan umpan gratis' },
@@ -23,7 +23,7 @@ export const ACARA = [
   { id: 'pamerdesa', n: 'Pameran ikan kampung', h: [5, 6], j: [8, 18], at: 'taman', di: 'Taman Kawasemi', c: '#5a9e52', t: 'Versi kampungnya. Lawannya lebih ringan.', r: 'Uang dan EXP' },
 ];
 const AI = Object.fromEntries(ACARA.map(a => [a.id, a]));
-export const buka = (a, d = G.S.day, h = hour()) => a.h.includes(hariKe(d)) && h >= a.j[0] && h < a.j[1];
+export const buka = (a, d = hariIni(), h = hour()) => a.h.includes(hariKe(d)) && h >= a.j[0] && h < a.j[1];
 const kunci = a => a.h.length > 1 ? 'w' + Math.floor((G.S.day - 1) / 7) : G.S.day, sudah = a => G.S.acara[a.id] === kunci(a), selesai = a => { const S = G.S; S.acara[a.id] = kunci(a); S.stat.acara = (S.stat.acara || 0) + 1; if (a.id === 'pantai') S.stat.pantai = (S.stat.pantai || 0) + 1; };
 export const acaraHari = d => ACARA.filter(a => a.h.includes(hariKe(d)));
 const jam = a => `${String(a.j[0]).padStart(2, '0')}.00 sampai ${a.j[1] === 24 ? 'tengah malam' : a.j[1] + '.00'}`;
@@ -87,19 +87,19 @@ export class Agenda {
 }
 
 // === mading dan koran ===
-const kapan = d => d === 0 ? 'Hari ini' : d === 1 ? 'Besok' : HARI[hariKe(G.S.day + d)];
-export function jadwal(n = 7) { const L = []; for (let d = 0; d < n; d++) { const D = G.S.day + d, f = fest(D); L.push({ d, D, f, a: acaraHari(D) }); } return L; }
+const kapan = d => d === 0 ? 'Hari ini' : d === 1 ? 'Besok' : HARI[hariKe(hariIni() + d)];
+export function jadwal(n = 7) { const L = []; for (let d = 0; d < n; d++) { const D = hariIni() + d, f = fest(D); L.push({ d, D, f, a: acaraHari(D) }); } return L; }
 const FT = { hanami: 'kuil', tanabata: 'lomba', hanabi: 'danau', tsukimi: 'danau', tahunbaru: 'kuil' };
 export function pasangPanel(P) {
   P.board = function () {
     const S = G.S; const q = Object.values(G.life.offers()).filter(q => !S.qlog[q.id]); const btn = (t, k) => `<button class="btn ghost kc" data-do="nav:${k}">${ic('map')}Tunjukin jalan</button>`;
     this.panel({ title: 'Mading', tabs: [['acara', 'Minggu ini'], ['info', 'Info'], ['warga', 'Bantu warga'], ...([['foto', 'Rekor']])], body: t => t === 'acara' ? jadwal().map(({ d, D, f, a }) => `<section class="hr ${d ? '' : 'kini'}"><h3><b>${HARI[hariKe(D)]}</b><span>${d < 2 ? kapan(d) + ', ' : ''}${SEASONS[season(D)].n} ${sday(D)}</span></h3>${f ? `<div class="ac fz"><b>${esc(f.n)}</b><p>${esc(f.t)}</p>${d ? '' : btn('', FT[f.id])}</div>` : ''}${a.map(e => `<div class="ac" style="--c:${e.c}"><b>${esc(e.n)}</b><small>${esc(e.di)}, jam ${jam(e)}</small><p>${esc(e.t)} Hadiahnya ${e.r.replace(/^U|^H|^V|^P/, m => m.toLowerCase())}.</p>${d ? '' : sudah(e) && e.id !== 'kaget' ? '<span class="tag2" style="background:#23803f">Sudah ikut</span>' : btn('', 'ac_' + e.id)}</div>`).join('')}</section>`).join('') + '<p class="nt">Lomba mancing buka tiap hari di Balai Lomba dan Arena Minato.</p>'
       : t === 'foto' ? G.ren.mading() : t === 'warga' ? '<h3 class="s">Kerja sampingan</h3>' + (S.job ? `<div class="it"><span class="m"><b>${G.kerja.teks()}</b><small>Lagi kamu kerjain</small></span><button class="btn ghost" data-do="batal">Batalin</button></div>` : G.kerja.buka().map(e => `<div class="it"><span class="m"><b>${esc(e.t)}</b><small>${esc(e.n)}, ${e.x > 70 ? 'Minato' : 'Kawasemi'}. Dapat upah dan EXP</small></span><button class="btn ghost" data-do="kj:${e.i}">Tunjukin</button></div>`).join('') || '<p class="nt">Belum ada kerjaan sekarang. Coba lagi antara jam 06.30 dan 20.30.</p>') + '<h3 class="s">Permintaan warga</h3>' + (q.map(q => `<div class="it"><span class="m"><b>${esc(NI[q.by].n)}</b><small>${esc(q.t)}. ${NI[q.by].town === 'desa' ? 'Kawasemi' : 'Minato'}</small></span><span class="pr">${rp(q.rew)}</span></div>`).join('') || '<p class="nt">Hari ini nggak ada yang butuh bantuan.</p>')
-      : `<h3 class="s">Ikan yang dicari pasar</h3><p>Kawasemi: ${Object.keys(market(0)).map(k => FI[k].n).join(', ')}<br>Minato: ${Object.keys(market(1)).map(k => FI[k].n).join(', ')}</p><h3 class="s">Ramalan cuaca</h3><p>${[1, 2, 3].map(d => `${kapan(d)}: ${ramalan(S.day + d)}`).join('<br>')}</p>`,
+      : `<h3 class="s">Ikan yang dicari pasar</h3><p>Kawasemi: ${Object.keys(market(0)).map(k => FI[k].n).join(', ')}<br>Minato: ${Object.keys(market(1)).map(k => FI[k].n).join(', ')}</p><h3 class="s">Ramalan cuaca</h3><p>${[1, 2, 3].map(d => `${kapan(d)}: ${ramalan(hariIni() + d)}`).join('<br>')}</p>`,
     do: { batal: () => { G.kerja.batal(); this.refresh(); }, kj: i => { const e = G.kerja.L.find(q => q.i === +i); this.close(1); G.navi.set([e.x, e.z], e.t); this.toast('Ikuti panah biru.', 'good'); }, nav: k => { const p = G.town.pts[k], a = ACARA.find(a => 'ac_' + a.id === k); if (!p) return; this.close(1); G.navi.set(p, a ? a.n : 'Tempat festival'); this.toast('Ikuti panah biru.', 'good'); } } });
   };
   P.koran = function () {
-    const S = G.S, gos = S.fest.gosip?.[0] === S.day ? S.fest.gosip[1] : (S.fest.gosip = [S.day, G.gosip(1) || ''])[1], r = rng(S.day * 53 + 9), c = STORY[Math.min(S.story, STORY.length - 1)], hot = Object.entries(market(S.day % 2)).sort((a, b) => b[1] - a[1])[0], bes = acaraHari(S.day), rec = Object.entries(S.dex).filter(([k]) => k !== 'sepatu').sort((a, b) => b[1].max - a[1].max)[0]; const judul = S.fame >= 150 ? [`${S.name} jadi kebanggaan Kawasemi`, 'Patung emasnya jadi tempat foto favorit wisatawan.'] : S.won ? [`${S.name} juara ${S.won} kali`, 'Pemancing muda dari Kawasemi ini terus bikin kejutan di arena.'] : rec ? [`Pemancing muda angkat ${FI[rec[0]].n} ${kg(rec[1].max)}`, `${S.name} dari Kawasemi bilang rahasianya cuma sabar.`] : ['Joran bambu masih hidup di Kawasemi', 'Seorang anak kampung mulai mancing dengan joran buatan sendiri.'];
-    const lain = [['Paus muncul di teluk Minato', 'Warga berebut foto. Ternyata itu atap Museum Ikan.'], ['Kucing pasar naik pangkat', 'Kini resmi jadi penjaga es di Pasar Kawasemi.'], ['Bus pagi telat tiga menit', 'Pak sopir minta maaf dan bagi-bagi permen.'], ['Teh musim ini manis', 'Petani Kampung Teh panen lebih awal.'], ['Monorel dicuci', 'Butuh dua hari dan empat ratus ember.'], ['Bebek bikin macet', 'Sebelas ekor menyeberang dengan tertib.']], x = lain[Math.floor(r() * lain.length)], y = lain[(lain.indexOf(x) + 1 + Math.floor(r() * 4)) % lain.length]; this.panel({ title: 'Kabar Minato', cls: 'sm', body: () => `<div class="kr"><small>${HARI[hariKe()]}, ${SEASONS[season()].n} hari ${sday()}, ¥50</small><h3>${esc(judul[0])}</h3><p>${esc(judul[1])}</p><hr><h4>Acara hari ini</h4><p>${bes.map(a => `${esc(a.n)} di ${esc(a.di)}`).join('. ') || 'Tidak ada'}.</p><h4>Pasar</h4><p>${esc(FI[hot[0]].n)} lagi dicari di ${S.day % 2 ? 'Minato' : 'Kawasemi'}. Harganya naik ${Math.round((hot[1] - 1) * 100)}%.</p><h4>Cuaca besok</h4><p>${weather(S.day + 1).n}</p>${gos ? `<h4>Kabar burung</h4><p>${esc(gos)}</p>` : ''}<hr><h4>${x[0]}</h4><p>${x[1]}</p><h4>${y[0]}</h4><p>${y[1]}</p></div>` });
+    const S = G.S, gos = S.fest.gosip?.[0] === S.day ? S.fest.gosip[1] : (S.fest.gosip = [S.day, G.gosip(1) || ''])[1], r = rng(S.day * 53 + 9), c = STORY[Math.min(S.story, STORY.length - 1)], hot = Object.entries(market(hariIni() % 2)).sort((a, b) => b[1] - a[1])[0], bes = acaraHari(hariIni()), rec = Object.entries(S.dex).filter(([k]) => k !== 'sepatu').sort((a, b) => b[1].max - a[1].max)[0]; const judul = S.fame >= 150 ? [`${S.name} jadi kebanggaan Kawasemi`, 'Patung emasnya jadi tempat foto favorit wisatawan.'] : S.won ? [`${S.name} juara ${S.won} kali`, 'Pemancing muda dari Kawasemi ini terus bikin kejutan di arena.'] : rec ? [`Pemancing muda angkat ${FI[rec[0]].n} ${kg(rec[1].max)}`, `${S.name} dari Kawasemi bilang rahasianya cuma sabar.`] : ['Joran bambu masih hidup di Kawasemi', 'Seorang anak kampung mulai mancing dengan joran buatan sendiri.'];
+    const lain = [['Paus muncul di teluk Minato', 'Warga berebut foto. Ternyata itu atap Museum Ikan.'], ['Kucing pasar naik pangkat', 'Kini resmi jadi penjaga es di Pasar Kawasemi.'], ['Bus pagi telat tiga menit', 'Pak sopir minta maaf dan bagi-bagi permen.'], ['Teh musim ini manis', 'Petani Kampung Teh panen lebih awal.'], ['Monorel dicuci', 'Butuh dua hari dan empat ratus ember.'], ['Bebek bikin macet', 'Sebelas ekor menyeberang dengan tertib.']], x = lain[Math.floor(r() * lain.length)], y = lain[(lain.indexOf(x) + 1 + Math.floor(r() * 4)) % lain.length]; this.panel({ title: 'Kabar Minato', cls: 'sm', body: () => `<div class="kr"><small>${HARI[hariKe()]}, ${SEASONS[season()].n} hari ${sday()}, ¥50</small><h3>${esc(judul[0])}</h3><p>${esc(judul[1])}</p><hr><h4>Acara hari ini</h4><p>${bes.map(a => `${esc(a.n)} di ${esc(a.di)}`).join('. ') || 'Tidak ada'}.</p><h4>Pasar</h4><p>${esc(FI[hot[0]].n)} lagi dicari di ${hariIni() % 2 ? 'Minato' : 'Kawasemi'}. Harganya naik ${Math.round((hot[1] - 1) * 100)}%.</p><h4>Cuaca besok</h4><p>${weather(hariIni() + 1).n}</p>${gos ? `<h4>Kabar burung</h4><p>${esc(gos)}</p>` : ''}<hr><h4>${x[0]}</h4><p>${x[1]}</p><h4>${y[0]}</h4><p>${y[1]}</p></div>` });
   };
 }
