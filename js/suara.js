@@ -1,5 +1,5 @@
-// Suara warga: bahasa bikinan sendiri (Kawago). Yang kedengeran rekaman Gemini dari folder suara/;
-// kalau rekamannya belum atau gagal kemuat, gamenya ngucapin sendiri lewat rakit().
+// Suara warga: rekaman Gemini berbahasa Jepang dari folder suara/, tulisannya tetap Indonesia (terjemahannya di alat/suara/jepang.json).
+// Kalau rekamannya gagal kemuat, gamenya ngucapin sendiri pakai bahasa bikinan (Kawago) lewat rakit().
 // Tiap kata Indonesia selalu jadi kata Kawago yang sama, dan nama orang tetap kedengeran namanya.
 import { clamp, lerp, hashStr, rng } from './util.js';
 import { NPC, NI } from './data.js';

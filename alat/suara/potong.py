@@ -16,7 +16,8 @@ def nada(x):
         if a[k]>.45:o.append(sr/k)
     return (float(np.median(o)),len(o)) if o else (0,0)
 def suku(u):
-    import re;return max(1,len(re.findall('[aeiou]+',u.lower())))
+    # kira-kira jumlah ketukan Jepang: kana satu, kanji sekitar dua, kana kecil nempel ke depannya
+    return max(1,sum(2 if '\u4e00'<=c<='\u9fff' or c=='\u3005' else 1 for c in u if '\u3040'<=c<='\u30ff' or '\u4e00'<=c<='\u9fff' or c=='\u3005')-sum(c in 'ゃゅょャュョ' for c in u))
 def potongan(x,jeda=9):
     d=bingkai(x);on=d>-42;c=[];i=0
     while i<len(on):

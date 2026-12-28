@@ -40,3 +40,8 @@ console.log(Object.entries(S).map(([k,v])=>k+':'+v.length+'/'+v.map(q=>q.u).join
 fs.writeFileSync('/tmp/suara/baris.json',JSON.stringify(S,null,1));
 pakai('begal',['Eits, berhenti dulu! Jalan ini ada pajaknya.','Stop, stop! Razia ikan malam!','Mau ke mana, Bos? Bagi-bagi dulu sini.','Nah, ketangkep! Tebusannya jadi dobel.','Mantap! Makan malam aman. Hati-hati di jalan, ya!','Makasih, Bos! Buat beli mi, sumpah.','HEH! Orang lagi kerja malah dibecandain!','WOI! Jangan lari!','Lari yang jauh!','Ikannya aja, ikannya!','Woi, capek, nih!']);
 fs.writeFileSync('/tmp/suara/baris.json',JSON.stringify(S,null,1));
+// === yang diucapin: bahasa Jepang dari jepang.json (kuncinya kalimat Indonesia) ===
+const JP=JSON.parse(fs.readFileSync(new URL('./jepang.json',import.meta.url))),belum=new Set();
+for(const L of Object.values(S))for(const q of L){if(JP[q.t])q.u=JP[q.t];else belum.add(q.t)}
+if(belum.size){console.log('BELUM DITERJEMAHIN',[...belum]);process.exitCode=1}
+fs.writeFileSync('/tmp/suara/baris.json',JSON.stringify(S,null,1));

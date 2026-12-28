@@ -1,5 +1,5 @@
 import json,os,subprocess,numpy as np,glob,sys
-sys.path.insert(0,'/root/kerja');import potong as P;from orang import periksa
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import potong as P;from orang import periksa
 from concurrent.futures import ProcessPoolExecutor as X
 S=P.S;SR=24000;R=['senyum','sumringah','ketawa','marah','sedih','kagum','ragu','hoam','hmph'];OUT='/home/user/pemancing-handal/suara/'
 def h(s):
