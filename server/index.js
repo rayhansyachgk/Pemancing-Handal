@@ -2,14 +2,15 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Dunia } from './dunia.js';
 import { MAKS, KIRIM_MS, kodeBersih } from '../js/protokol.js';
+const BARU = 'pemancinghandal.pages.dev'; // alamat website yang dibuka pemain, lihat js/alamat.js
 
-const PER_IP = 60, jawab = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+const PER_IP = 60, jawab = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
 export default {
   async fetch(req, env) {
     const u = new URL(req.url), m = u.pathname.match(/^\/dunia\/(info|ws)$/); if (!m) return env.ASSETS.fetch(req);
     const kode = kodeBersih(u.searchParams.get('kode')) || 'umum', d = env.DUNIA.get(env.DUNIA.idFromName(kode)); if (m[1] === 'info') return jawab({ kode, jumlah: await d.jumlah(), maks: MAKS });
     if (req.headers.get('Upgrade') !== 'websocket') return jawab({ salah: 'butuh websocket' }, 426);
-    const asal = req.headers.get('Origin'); let host = ''; try { host = new URL(asal).host; } catch {} if (host !== u.host) return jawab({ salah: 'asal nggak dikenal' }, 403); return d.fetch(req);
+    const asal = req.headers.get('Origin'); let host = ''; try { host = new URL(asal).host; } catch {} if (host !== u.host && host !== BARU) return jawab({ salah: 'asal nggak dikenal' }, 403); return d.fetch(req);
   },
 };
 export class DuniaBareng extends DurableObject {
