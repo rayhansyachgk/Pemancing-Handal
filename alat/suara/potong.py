@@ -61,7 +61,7 @@ def jajar(n,cetak=0,cap=None,pw=None):
             for b in range(a,N+1):
                 for c in range(max(a-1,b-18),b):
                     if Q[a-1,c]>=INF:continue
-                    v=Q[a-1,c]+abs(np.log((cum[b]-cum[c])/h))*1.6+pcs[b][z]-pcs[c][z]-min(G[b-1],.8)*1.5+sum(min(g,.8) for g in G[c:b-1])*.8
+                    v=Q[a-1,c]+abs(np.log((cum[b]-cum[c])/h))*1.6+pcs[b][z]-pcs[c][z]-min(G[b-1],.8)*1.5+(4 if G[b-1]<.35 and b<N else 0)+sum(min(g,.8) for g in G[c:b-1])*.8
                     if tk:v+=min(cap,abs(C[c][0]/100-tk[0]))*.8+min(cap,abs(C[b-1][1]/100-tk[1]))*.8
                     if v<Q[a,b]:Q[a,b]=v;B[a,b]=c
         r=[];b=N
