@@ -2,17 +2,18 @@
 // Android: layar penuh + putaran dikunci, browser cuma ngizinin sesudah ada sentuhan. iPhone nggak ngasih izin itu, jadi pemain diminta muter HP-nya.
 import { G, Save } from './core.js';
 import { $ } from './ui.js';
+import { VERSI, APK } from './versi.js';
 
 const tegak = matchMedia('(orientation:portrait)'), kunci = () => screen.orientation?.lock && document.documentElement.requestFullscreen;
-const NAMA = 'pemancing.apk'; let apk = false; // dibuka dari APK: alamat awalnya bawa ?dari=apk, lihat android/
-try { if (new URLSearchParams(location.search).get('dari') === 'apk' || document.referrer.startsWith('android-app://com.pemancinghandal.app')) sessionStorage.setItem(NAMA, 1); apk = !!sessionStorage.getItem(NAMA); } catch {}
+const NAMA = 'pemancing.apk'; let apk = 0; // dibuka dari APK: alamat awalnya bawa ?dari=apk, lihat android/
+try { const q = new URLSearchParams(location.search); if (q.get('dari') === 'apk') sessionStorage.setItem(NAMA, +q.get('apk') || 1); else if (document.referrer.startsWith('android-app://com.pemancinghandal.app') && !sessionStorage.getItem(NAMA)) sessionStorage.setItem(NAMA, APK); apk = +sessionStorage.getItem(NAMA) || 0; } catch {} // nomor bungkusnya, 0: bukan di aplikasi
 const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
 
 export const Layar = {
   mulai: 0, sibuk: 0, apk,
   // tombol di menu utama. Di dalam aplikasinya sendiri, di iPhone, dan di versi Claude nggak perlu
-  tombolApk: () => apk || iOS || window.claude?.use ? '' : '<button data-m="apk">Download APK <small>Android</small></button>',
-  unduh() { const a = document.createElement('a'); a.href = 'unduh/pemancing-handal.apk'; a.download = 'pemancing-handal.apk'; document.body.append(a); a.click(); a.remove(); },
+  tombolApk: () => iOS || window.claude?.use || apk >= APK ? '' : `<button data-m="apk">${apk ? 'Perbarui aplikasi' : 'Download APK'} <small>${VERSI ? 'versi ' + VERSI : 'Android'}</small></button>`,
+  unduh() { const a = document.createElement('a'); a.href = 'unduh/pemancing-handal.apk'; a.download = `pemancing-handal${VERSI && '-' + VERSI.replace(/ .*/, '')}.apk`; document.body.append(a); a.click(); a.remove(); },
   mau() { return G.touch && G.set?.putar && this.mulai; },
   // dipanggil waktu layar disentuh
   async minta() {

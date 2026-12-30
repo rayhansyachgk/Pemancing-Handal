@@ -46,7 +46,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentCo
 #menu nav button:hover,#menu nav button:focus-visible{background:var(--torii);color:#fff;border-color:var(--gold);transform:translateX(12px)}
 #menu nav button:first-child{background:var(--gold);border-color:var(--torii)}#menu nav button:first-child:hover{background:var(--torii)}
 @keyframes slide{from{transform:translateX(-60px);opacity:0}}
-#menu .ft{position:absolute;right:20px;bottom:16px;color:#fff;font-size:13px;text-shadow:0 1px 4px #000;text-align:right}
+#menu .ft{margin:0;position:absolute;right:20px;bottom:16px;color:#fff;font-size:13px;text-shadow:0 1px 4px #000;text-align:right}
 
 /* panel */
 #panel{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(6,34,44,.42);animation:fade .25s}
@@ -249,3 +249,4 @@ body.tc:has(#hud[hidden]) #dkb{left:auto;right:max(12px,env(safe-area-inset-righ
 /* putar HP */
 #putar{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;color:#fff;background:var(--air2)}#putar svg{width:120px;fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;animation:putar 2.6s ease-in-out infinite}#putar b{font-size:27px;color:var(--gold)}#putar p{margin:0 0 8px;max-width:300px;font-weight:700}@keyframes putar{0%,20%{transform:none}55%,100%{transform:rotate(-90deg)}}
 @media(max-height:520px) and (orientation:landscape){#menu{padding-block:max(50px,env(safe-area-inset-top)) 12px}#menu .logo span{display:inline-block;font-size:min(6vw,12vh)}#menu .logo span:nth-child(2){margin:0 0 0 .28em}#menu nav{grid-template-columns:repeat(3,minmax(0,1fr));width:min(790px,100%)}#menu nav button{font-size:15px;padding:5px 14px;gap:8px}#menu nav button small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#menu .krt{max-width:none;margin-top:8px;font-size:12px}}
+@media(min-height:521px) and (max-height:880px) and (orientation:landscape){#menu nav{display:grid;grid-template-columns:1fr 1fr;width:min(640px,62vw)}#menu nav button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
