@@ -20,6 +20,7 @@ lalu buka alamat yang muncul di browser.
 | E | ngobrol, masuk toko, naik perahu |
 | V | naik atau turun kendaraan |
 | B, J, M | tas, buku catatan, peta |
+| K | Support Developer |
 | Esc | jeda |
 
 Di HP semua tombol muncul di layar. Simpanan ada 5 slot plus autosave, disimpan di browser.
@@ -56,6 +57,7 @@ Coba di komputer sendiri: `npx wrangler dev`. Pasang: sambungkan repo ini di Clo
 - `js/fishing.js` mekanik mancing
 - `js/player.js` gerak, kendaraan, perahu, kamera
 - `js/ui.js`, `js/panels.js`, `js/studio.js` tampilan, toko, menu, pratinjau 3D
+- `js/dukung.js` tombol Support Developer: isi nominal, QRIS dibikin ulang dengan nominal itu (pakai `vendor/qrcode.min.js`)
 - `js/main.js` loading, input, dan putaran utama
 - `js/daring.js` main bareng: sambungan, pemain lain, obrolan, lomba bareng
 - `js/laju.js` penjaga fps, `js/ringan.js` hitungan cahaya yang lebih pendek buat komputer atau HP yang nggak kuat (nyala sendiri)
