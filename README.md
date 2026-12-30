@@ -47,7 +47,9 @@ Login nggak wajib, ditawarin sebelum bikin karakter. Nyala kalau `KLIEN` di `js/
 ## Aplikasi Android (APK)
 `unduh/pemancing-handal.apk` itu pembungkus tipis: isinya membuka https://pemancinghandal.pages.dev lewat Chrome, layar penuh dan landscape. Jadi perubahan game langsung kebawa tanpa bikin APK baru, dan login Google tetap jalan (Google menolak login dari WebView).
 
-Bikin APK baru cuma kalau ikon, nama, alamat, atau isi `android/` berubah. Naikkan `versionCode`, lalu:
+Nomor versi game (`1.<nomor PR terakhir>`) diisi `alat/situs.mjs` tiap dipasang, muncul di menu utama dan tombol Download APK. Game yang lagi kebuka ngecek `versi.json` tiap 5 menit dan nawarin muat ulang kalau ada yang baru.
+
+Bikin APK baru cuma kalau ikon, nama, alamat, atau isi `android/` berubah. Naikkan `versionCode` (pemain yang bungkusnya lama nanti lihat tombol "Perbarui aplikasi"), lalu:
 
 ```
 cd android && KUNCI_APK=/alamat/kunci.properties gradle assembleRelease
@@ -79,6 +81,7 @@ Kuncinya nggak ada di repo ini. Harus kunci yang sama terus: kalau beda, HP nola
 - `js/ui.js`, `js/panels.js`, `js/studio.js` tampilan, toko, menu, pratinjau 3D
 - `js/dukung.js` tombol Support Developer: isi nominal, QRIS dibikin ulang dengan nominal itu (pakai `vendor/qrcode.min.js`)
 - `js/layar.js` landscape otomatis di HP, tombol Download APK
+- `js/pembaruan.js` nomor versi di menu dan kabar kalau ada versi baru
 - `js/main.js` loading, input, dan putaran utama
 - `js/daring.js` main bareng: sambungan, pemain lain, obrolan, lomba bareng
 - `js/laju.js` penjaga fps, `js/ringan.js` hitungan cahaya yang lebih pendek buat komputer atau HP yang nggak kuat (nyala sendiri)
