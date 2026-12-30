@@ -44,6 +44,18 @@ Login nggak wajib, ditawarin sebelum bikin karakter. Nyala kalau `KLIEN` di `js/
 - Autosave dikirim paling sering 90 detik sekali, plus waktu game ditutup atau disembunyiin.
 - Tes: `node --test server/akun.test.js`.
 
+## Aplikasi Android (APK)
+`unduh/pemancing-handal.apk` itu pembungkus tipis: isinya membuka https://pemancinghandal.pages.dev lewat Chrome, layar penuh dan landscape. Jadi perubahan game langsung kebawa tanpa bikin APK baru, dan login Google tetap jalan (Google menolak login dari WebView).
+
+Bikin APK baru cuma kalau ikon, nama, alamat, atau isi `android/` berubah. Naikkan `versionCode`, lalu:
+
+```
+cd android && KUNCI_APK=/alamat/kunci.properties gradle assembleRelease
+cp app/build/outputs/apk/release/app-release.apk ../unduh/pemancing-handal.apk
+```
+
+Kuncinya nggak ada di repo ini. Harus kunci yang sama terus: kalau beda, HP nolak pembaruannya, dan sidik jarinya harus cocok dengan `.well-known/assetlinks.json`.
+
 ## Isi
 - `index.html` halaman, gaya tampilan, dan wadah menu
 - `js/data.js` ikan, umpan, joran, toko, warga, cerita, lomba, festival
@@ -66,6 +78,7 @@ Login nggak wajib, ditawarin sebelum bikin karakter. Nyala kalau `KLIEN` di `js/
 - `js/player.js` gerak, kendaraan, perahu, kamera
 - `js/ui.js`, `js/panels.js`, `js/studio.js` tampilan, toko, menu, pratinjau 3D
 - `js/dukung.js` tombol Support Developer: isi nominal, QRIS dibikin ulang dengan nominal itu (pakai `vendor/qrcode.min.js`)
+- `js/layar.js` landscape otomatis di HP, tombol Download APK
 - `js/main.js` loading, input, dan putaran utama
 - `js/daring.js` main bareng: sambungan, pemain lain, obrolan, lomba bareng
 - `js/laju.js` penjaga fps, `js/ringan.js` hitungan cahaya yang lebih pendek buat komputer atau HP yang nggak kuat (nyala sendiri)

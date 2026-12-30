@@ -1,0 +1,1 @@
+[{ "relation": ["delegate_permission/common.handle_all_urls"], "target": { "namespace": "android_app", "package_name": "com.pemancinghandal.app", "sha256_cert_fingerprints": ["64:80:03:39:8F:3F:D5:0F:51:A1:EE:98:61:76:89:DB:D4:C7:82:D3:E8:CB:37:CE:F7:2A:94:C9:A4:B0:B8:5B"] } }]

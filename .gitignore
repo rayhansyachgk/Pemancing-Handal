@@ -3,3 +3,9 @@ gudang.pkl
 situs/
 .wrangler/
 node_modules/
+android/.gradle/
+android/**/build/
+android/local.properties
+*.p12
+*.jks
+kunci.properties

@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' }
+// Kunci tanda tangan nggak ditaruh di repo. KUNCI_APK = alamat berkas .properties yang isinya storeFile, storePassword, keyAlias, keyPassword
+def k = new Properties(), f = System.getenv('KUNCI_APK')
+if (f) new File(f).withInputStream { k.load(it) }
+android {
+    namespace 'com.pemancinghandal.app'
+    compileSdk 36
+    defaultConfig { applicationId 'com.pemancinghandal.app'; minSdk 24; targetSdk 36; versionCode 1; versionName '1.0'; resourceConfigurations += ['in', 'en'] }
+    signingConfigs { if (f) rilis { storeFile new File(new File(f).parentFile, k.storeFile); storePassword k.storePassword; keyAlias k.keyAlias; keyPassword k.keyPassword } }
+    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); if (f) signingConfig signingConfigs.rilis } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    dependenciesInfo { includeInApk false }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.4' }
