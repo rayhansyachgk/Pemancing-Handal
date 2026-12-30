@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nama">Pemancing Handal</string>
+    <string name="situs" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://pemancinghandal.pages.dev\"}}]</string>
+    <color name="laut">#0a4853</color>
+    <color name="kertas">#f5faf8</color>
+    <style name="Pembuka" parent="@android:style/Theme.Translucent.NoTitleBar" />
+</resources>
