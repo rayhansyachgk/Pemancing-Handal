@@ -3,6 +3,7 @@
 export const BARU = 'pemancinghandal.pages.dev', LAMA = 'pemancing-handal.rayhansyachgk.workers.dev';
 const SAVE = 'pemancing.save.', SET = 'pemancing.set', FOTO = 'pemancing.foto', CATAT = 'pemancing.pindahan', SLOT = ['auto', '1', '2', '3', '4', '5'], BATAS = 9e5; // panjang alamat yang masih diterima semua browser
 export const PINTU = location.host === BARU ? `https://${LAMA}/dunia/` : new URL('dunia/', location.href).href.split('?')[0];
+export const LOKET = PINTU.replace(/dunia\/$/, 'akun/'); // simpanan akun, satu server sama main bareng
 
 const ambil = k => { try { return localStorage.getItem(k); } catch { return null; } }, urai = s => { try { return JSON.parse(s); } catch { return null; } };
 const alir = async (b, C) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(C)).arrayBuffer());
