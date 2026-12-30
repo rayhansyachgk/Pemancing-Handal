@@ -23,7 +23,7 @@ lalu buka alamat yang muncul di browser.
 | K | Support Developer |
 | Esc | jeda |
 
-Di HP semua tombol muncul di layar. Simpanan ada 5 slot plus autosave, disimpan di browser.
+Di HP semua tombol muncul di layar. Simpanan ada 5 slot plus autosave, disimpan di browser. Kalau masuk dengan Google, simpanannya juga ikut akun.
 
 Tambahkan `#uji` di alamat buat mode tes: loop gambar berhenti dan fungsi permainan bisa dipanggil lewat `window.PH`.
 
@@ -35,6 +35,14 @@ Versi website itu versi resmi: `alat/situs.mjs` menyalin game ke `situs/` dan me
 - Hasil tangkapan dihitung di browser pemain, server cuma mengecek batas wajarnya. Jadi lomba bareng belum kebal curang.
 
 Coba di komputer sendiri: `npx wrangler dev`. Pasang: sambungkan repo ini di Cloudflare (Workers & Pages), setelannya sudah ada di `wrangler.jsonc`. Tiap ada perubahan di `main`, website ikut diperbarui.
+
+## Akun Google
+Login nggak wajib, ditawarin sebelum bikin karakter. Nyala kalau `KLIEN` di `js/akun-id.js` diisi Client ID (console.cloud.google.com, Google Auth Platform, tipe Web application, asal JavaScript `https://pemancinghandal.pages.dev`). Client ID bukan rahasia, dan client secret nggak dipakai.
+
+- Server memeriksa kartu dari Google (`server/google.js`), terus nyimpen simpanan di satu Durable Object per akun (`server/simpanan.js`). Nama dan email nggak disimpan di server.
+- Tiap slot punya nomor versi. Kalau slot yang sama berubah di dua perangkat, pemain yang milih, dan yang nggak dipilih dipindah ke slot kosong.
+- Autosave dikirim paling sering 90 detik sekali, plus waktu game ditutup atau disembunyiin.
+- Tes: `node --test server/akun.test.js`.
 
 ## Isi
 - `index.html` halaman, gaya tampilan, dan wadah menu
@@ -61,6 +69,7 @@ Coba di komputer sendiri: `npx wrangler dev`. Pasang: sambungkan repo ini di Clo
 - `js/main.js` loading, input, dan putaran utama
 - `js/daring.js` main bareng: sambungan, pemain lain, obrolan, lomba bareng
 - `js/laju.js` penjaga fps, `js/ringan.js` hitungan cahaya yang lebih pendek buat komputer atau HP yang nggak kuat (nyala sendiri)
+- `js/akun.js` login Google dan simpanan online, `privasi.html` penjelasan datanya
 - `js/protokol.js` aturan dan bentuk pesan yang dipakai game dan server
 - `server/` server dunia bareng (`dunia.js` isinya, `index.js` pintu masuk Cloudflare)
 - `alat/situs.mjs` pembuat versi website

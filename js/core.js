@@ -16,6 +16,9 @@ export const Save = {
   write(s) { if (!G.S?.look) return false; const d = JSON.stringify({ ...G.S, saved: Date.now() }); mem[s] = d; const ok = LS.set(this.key(s), d); if (cloud) cloud.set(s, d); return ok || !!cloud; },
   put(s, obj) { const d = JSON.stringify(obj); mem[s] = d; LS.set(this.key(s), d); if (cloud) cloud.set(s, d); },
   del(s) { delete mem[s]; LS.del(this.key(s)); if (cloud) cloud.del(s); },
+  mentah(s) { return LS.get(this.key(s)) || mem[s] || null; },
+  tarik(s, d) { if (d) { mem[s] = d; LS.set(this.key(s), d); } else { delete mem[s]; LS.del(this.key(s)); } }, // isi dari akun, nggak dikirim balik
+  sambung(c) { cloud = c; }, // akun Google di versi website, lihat akun.js
   any() { return SLOTS.some(s => this.read(s)); },
   latest() { return SLOTS.map(s => [s, this.read(s)]).filter(a => a[1]?.look).sort((a, b) => b[1].saved - a[1].saved)[0]; },
   settings() { try { return { ...DEF_SET, ...JSON.parse(LS.get('pemancing.set') || '{}') }; } catch { return { ...DEF_SET }; } }, hasSettings: () => !!LS.get('pemancing.set'), saveSettings() { LS.set('pemancing.set', JSON.stringify(G.set)); },

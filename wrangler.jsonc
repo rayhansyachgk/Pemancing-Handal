@@ -4,10 +4,10 @@
   "main": "server/index.js",
   "compatibility_date": "2026-09-01",
   "build": { "command": "node alat/situs.mjs" },
-  "assets": { "directory": "./situs", "binding": "ASSETS", "run_worker_first": ["/dunia/*"] },
-  "durable_objects": { "bindings": [{ "name": "DUNIA", "class_name": "DuniaBareng" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DuniaBareng"] }],
+  "assets": { "directory": "./situs", "binding": "ASSETS", "run_worker_first": ["/dunia/*", "/akun/*"] },
+  "durable_objects": { "bindings": [{ "name": "DUNIA", "class_name": "DuniaBareng" }, { "name": "SIMPANAN", "class_name": "GudangSimpanan" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DuniaBareng"] }, { "tag": "v2", "new_sqlite_classes": ["GudangSimpanan"] }],
   "observability": { "enabled": true },
   // Website percobaan buat tiap pull request, dunianya terpisah dari yang asli
-  "previews": { "durable_objects": { "bindings": [{ "name": "DUNIA", "class_name": "DuniaBareng" }] }, "observability": { "enabled": true } }
+  "previews": { "durable_objects": { "bindings": [{ "name": "DUNIA", "class_name": "DuniaBareng" }, { "name": "SIMPANAN", "class_name": "GudangSimpanan" }] }, "observability": { "enabled": true } }
 }
