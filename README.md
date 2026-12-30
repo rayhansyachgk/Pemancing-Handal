@@ -44,6 +44,12 @@ Login nggak wajib, ditawarin sebelum bikin karakter. Nyala kalau `KLIEN` di `js/
 - Autosave dikirim paling sering 90 detik sekali, plus waktu game ditutup atau disembunyiin.
 - Tes: `node --test server/akun.test.js`.
 
+## Jumlah pemain per hari
+`js/hadir.js` lapor sekali sehari waktu ada yang mulai main, `server/catatan.js` menghitungnya per hari (WIB). Yang disimpan cuma jumlahnya: pemain, pemain baru, HP atau komputer, dan yang main bareng. Versi Claude dan website percobaan nggak ikut dihitung.
+
+- Laporan: `GET /hadir` di server main bareng dengan `Authorization: Bearer <kunci>`. Kuncinya nggak ada di repo, yang ada cuma sidiknya (`SIDIK` di `server/index.js`).
+- Tes: `node --test server/catatan.test.js`.
+
 ## Aplikasi Android (APK)
 `unduh/pemancing-handal.apk` itu pembungkus tipis: isinya membuka https://pemancinghandal.pages.dev lewat Chrome, layar penuh dan landscape. Jadi perubahan game langsung kebawa tanpa bikin APK baru, dan login Google tetap jalan (Google menolak login dari WebView).
 

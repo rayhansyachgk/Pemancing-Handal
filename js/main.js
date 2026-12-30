@@ -43,6 +43,7 @@ import { pasangDukung } from './dukung.js';
 import { Layar } from './layar.js';
 import { Baru } from './pembaruan.js';
 import { Akun } from './akun.js';
+import { hadir } from './hadir.js';
 
 const TEST = location.hash.includes('uji'), wait = ms => new Promise(r => setTimeout(r, ms));
 G.touch = matchMedia('(pointer:coarse)').matches && navigator.maxTouchPoints > 0; document.body.classList.toggle('tc', G.touch);
@@ -101,6 +102,7 @@ G.create = () => ui.wipe(() => {
 });
 // === mulai dan muat permainan ===
 function start(S, slot, fresh) {
+  hadir();
   if ((S.v || 1) < 2) { S.pos = null; S.way = null; S.v = 2; } // simpanan dari peta lama: mulai lagi dari depan rumah
   ui.wipe(() => { $('#menu').hidden = true; $('#cc').hidden = true; $('#cc').innerHTML = ''; if (menuA) show(menuA, 0); if (G.contest) { life.clean(); } room.close(); if (fish.on) fish.cancel(P); clearActors(); G.S = S; G.slot = slot; G.cine = null; G.cr = null; G.story.busy = 0; life.od = -1; G.fresh = 1; P.anchor = 0; P.pin = 0; P.mode = 'foot'; P.leave(); P.dress(); P.char.group.visible = true; P.sync(); fish.setRod(S.rod); const b = S.pos || [town.pts.rumah[0], town.pts.rumah[1] + 1.5, 0]; P.place(b[0], b[1], b[2] || 0); G.cam.yaw = P.ry; G.cam.pitch = .25; world.setSeason(season()); life.gardenSync(); life.festSync(); life.petSync(); G.sosial.reset(); G.cuaca.reset(); G.begal.reset(); G.foto.tutup(); G.kerja.siap(); G.agenda.bersihkan(); P.setCar(S.car); if (!S.pos) P.park(town.bikeAt[0], town.bikeAt[1], .4); gp[0] = pp[0] = 1e9; instSky = 1; P.cs = 1; G.mode = 'play'; G.reg = null; $('#hud').hidden = false; $('#touch').hidden = !G.touch; ui.open = false; ui.contest(null); ui.hud(); G.setMusic(); saveT = 0; if (fresh) { G.story.busy = 1; setTimeout(() => G.story.intro(1), 300); Save.write('auto'); } else if (S.seen !== S.story) { G.story.busy = 1; setTimeout(() => G.story.intro(), 1400); } });
 }
