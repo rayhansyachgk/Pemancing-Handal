@@ -15,7 +15,7 @@ lalu buka alamat yang muncul di browser.
 | Tombol | Fungsi |
 | --- | --- |
 | WASD / Shift / Spasi | jalan, lari, lompat |
-| Mouse | putar kamera, klik kiri buat mancing |
+| Mouse | putar kamera, klik kiri buat mancing. Pas jalan, kamera pindah sendiri ke belakang karakter (bisa dimatiin di Pengaturan, Kontrol) |
 | F | tahan buat lempar kail, tekan pas pelampung tenggelam, tahan buat gulung |
 | E | ngobrol, masuk toko, naik perahu |
 | V | naik atau turun kendaraan |
