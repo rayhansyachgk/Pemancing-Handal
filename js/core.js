@@ -5,7 +5,7 @@ import { MAXLV, TAHAP, tahap } from './umur.js';
 import { Audio } from './audio.js';
 
 export const G = { S: null, mode: 'load', slot: null, set: null };
-export const DEF_SET = { gfx: 'sedang', scale: 1, shadow: 1, grass: 1, refl: 1, view: 1, fps: 0, auto: 1, cap: 0, master: 80, music: 60, sfx: 80, amb: 70, voice: 90, sens: 50, invY: 0, shake: 1, speed: 1, putar: 1 };
+export const DEF_SET = { gfx: 'sedang', scale: 1, shadow: 1, grass: 1, refl: 1, view: 1, fps: 0, auto: 1, cap: 0, master: 80, music: 60, sfx: 80, amb: 70, voice: 90, sens: 50, ikut: 1, invY: 0, shake: 1, speed: 1, putar: 1 };
 const LS = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del(k) { try { localStorage.removeItem(k); } catch {} } };
 export const SLOTS = ['auto', '1', '2', '3', '4', '5'];
 const mem = {}; // cadangan kalau penyimpanan browser diblokir
