@@ -148,8 +148,23 @@ export class World {
   }
   collide(p, rad, h = 1.6) {
     if (this.room) { const R = this.room; p.x = clamp(p.x, R.x - R.w / 2 + rad, R.x + R.w / 2 - rad); p.z = clamp(p.z, R.z - R.d / 2 + rad, R.z + R.d / 2 - rad); for (const c of R.col) this.push(p, c, rad); return; }
-    const a = this.col.get(this.key(p.x, p.z)); if (a) for (const c of a) { if (p.y > c.y1 - .15 || p.y + h < c.y0) continue; this.push(p, c, rad); }
+    const a = this.col.get(this.key(p.x, p.z)); if (a) for (const c of a) { if (p.y > c.y1 - .15 || p.y + h < c.y0 || c.atap || c.g && !c.g.visible) continue; this.push(p, c, rad); }
   }
+  // Benda yang dicatat waktu dibangun (lihat PADAT di util.js) jadi penghalang, kecuali yang rata tanah, yang di atas kepala, dan yang sudah ketutup penghalang lain
+  pasangPadat(L) {
+    const B = []; for (const o of L) {
+      const A = o.A.map(v => [...v, Math.hypot(...v)]).sort((a, b) => b[3] - a[3]), a = A[0], g = this.ground(o.x, o.z, 1e9), m = Math.abs(a[1]) / a[3];
+      if (m > .12 && m < .97 && a[3] > .35 && a[3] > 2.2 * A[1][3]) { const t = [(g + .3 - o.y) / a[1], (g + 1.35 - o.y) / a[1]].map(v => clamp(v, -1, 1)).sort((p, q) => p - q); if (t[1] - t[0] < .02) continue; const c = (t[0] + t[1]) / 2, k = (t[1] - t[0]) / 2; o.x += a[0] * c; o.y += a[1] * c; o.z += a[2] * c; for (let i = 0; i < 3; i++) a[i] *= k; } // batang miring: cuma bagian setinggi badan
+      const yh = Math.abs(a[1]) + Math.abs(A[1][1]) + Math.abs(A[2][1]), y0 = o.y - yh, y1 = o.y + yh; if (y1 < g + .32 || y0 > g + 1.3) continue;
+      let ux = 1, uz = 0, l = 0; for (const v of A) { const q = Math.hypot(v[0], v[2]); if (q > l + 1e-4) { l = q; ux = v[0] / q; uz = v[2] / q; } } let w = 0, d = 0; for (const v of A) { w += Math.abs(v[0] * ux + v[2] * uz); d += Math.abs(v[2] * ux - v[0] * uz); }
+      if (Math.max(w, d) < .035 || o.mat === 3 && Math.min(w, d) < .07) continue; B.push({ x: o.x, z: o.z, w, d, c: ux, s: -uz, y0, y1, k: 1, g: o.g, t: g }); // kain tipis boleh ditembus
+    }
+    B.sort((a, b) => b.w * b.d - a.w * a.d); let n = 0;
+    for (const b of B) { const isi = [[0, 0], [.8, .8], [.8, -.8], [-.8, .8], [-.8, -.8]].every(([p, q]) => { const x = b.x + p * b.w * b.c + q * b.d * b.s, z = b.z - p * b.w * b.s + q * b.d * b.c; return (this.col.get(this.key(x, z)) || []).some(c => { if (c.y1 < b.t + .45 || c.y0 > b.t + 1 || c.g && c.g !== b.g) return false; const dx = x - c.x, dz = z - c.z; return c.r ? Math.hypot(dx, dz) < c.r + .05 : Math.abs(dx * c.c - dz * c.s) < c.w + .06 && Math.abs(dx * c.s + dz * c.c) < c.d + .06; }); }); if (isi) continue; n++; this.put(this.col, b, Math.hypot(b.w, b.d)); }
+    return n;
+  }
+  // penghalang yang cuma buat kamera: atap tenda di atas kepala
+  addAtap(x, z, w, d, ry, y0, y1, g = null) { this.put(this.col, { x, z, w: w / 2, d: d / 2, c: Math.cos(ry), s: Math.sin(ry), y0, y1, atap: 1, g }, Math.hypot(w, d) / 2); }
   push(p, c, rad) {
     const dx = p.x - c.x, dz = p.z - c.z;
     if (c.r) { const d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } return; }
@@ -160,10 +175,10 @@ export class World {
   airBuka(x, z, m = .3) {
     const d = this.depth(x, z); if (d <= 0) return d; const y = this.waterY(x, z);
     for (const [i, j] of [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]]) if (this.ground(x + i, z + j) > this.hAt(x + i, z + j) + .25) return 0;
-    const a = this.col.get(this.key(x, z)); if (a) for (const c of a) { if (y + .3 < c.y0 || y - .1 > c.y1) continue; const dx = x - c.x, dz = z - c.z; if (c.r ? Math.hypot(dx, dz) < c.r + m : Math.abs(dx * c.c - dz * c.s) < c.w + m && Math.abs(dx * c.s + dz * c.c) < c.d + m) return 0; }
+    const a = this.col.get(this.key(x, z)); if (a) for (const c of a) { if (y + .3 < c.y0 || y - .1 > c.y1 || c.g) continue; const dx = x - c.x, dz = z - c.z; if (c.r ? Math.hypot(dx, dz) < c.r + m : Math.abs(dx * c.c - dz * c.s) < c.w + m && Math.abs(dx * c.s + dz * c.c) < c.d + m) return 0; }
     return d;
   }
-  solidAt(x, y, z) { const a = this.col.get(this.key(x, z)); if (a) for (const c of a) { if (y > c.y1 || y < c.y0 || (c.r && c.r < .6)) continue; const dx = x - c.x, dz = z - c.z; if (c.r ? Math.hypot(dx, dz) < c.r : Math.abs(dx * c.c - dz * c.s) < c.w + .15 && Math.abs(dx * c.s + dz * c.c) < c.d + .15) return true; } return false; }
+  solidAt(x, y, z) { const a = this.col.get(this.key(x, z)); if (a) for (const c of a) { if (y > c.y1 || y < c.y0 || (c.r && c.r < .6) || c.k && (c.w < .2 && c.d < .2 || c.y1 - c.y0 < .9) || c.g && !c.g.visible) continue; const dx = x - c.x, dz = z - c.z; if (c.r ? Math.hypot(dx, dz) < c.r : Math.abs(dx * c.c - dz * c.s) < c.w + .15 && Math.abs(dx * c.s + dz * c.c) < c.d + .15) return true; } return false; }
 
   makeColors() {
     const C = this.C = new Float32Array(N * N * 3), G = this.G = new Float32Array(N * N), H = this.H, c = new THREE.Color(), t = new THREE.Color();
@@ -336,7 +351,7 @@ void main(){vec2 uv=(w.xz-vec2(${X0}.,${Z0}.))/${(N - 1) * STEP}.;uv=(uv*${N - 1
   }
   makePlants() {
     const t0 = performance.now(), T = makeTrees(); this.msPohon = performance.now() - t0;
-    this.T = T; const r = rng(2024), add = (id, x, z, s, o = {}) => { const y = this.hAt(x, z); T[id].list.push({ x, y, z, s, ry: r() * TAU, v: .86 + r() * .28 }); if (id === 'tunggul') this.addCirc(x, z, .5 * s, .5); else if (id === 'batu' ? s > 1 : !KECIL.has(id)) this.addCirc(x, z, id === 'batu' ? s * .8 : id === 'bambu' ? .9 * s : id === 'kusu' ? .66 * s : .36 * s, id === 'batu' ? s * .8 : 5); };
+    this.T = T; const r = rng(2024), add = (id, x, z, s, o = {}) => { const y = this.hAt(x, z); T[id].list.push({ x, y, z, s, ry: r() * TAU, v: .86 + r() * .28 }); if (id === 'tunggul') this.addCirc(x, z, .5 * s, .5); else if (id === 'semak' || id === 'ajisai') { if (s > .7) this.addCirc(x, z, .34 * s, .7 * s); } else if (id === 'batu' ? s > .6 : !KECIL.has(id)) this.addCirc(x, z, id === 'batu' ? s * .8 : id === 'bambu' ? .9 * s : id === 'kusu' ? .66 * s : .36 * s, id === 'batu' ? s * .8 : 5); };
     const free = (x, z, m = 2) => { const k = Math.round((z - Z0) / STEP) * N + Math.round((x - X0) / STEP); return this.H[k] > this.waterY(x, z) + .7 && this.RD[k] > m && this.rdD[k] > 3 && this.pd[k] > 2 && !this.occupied(x, z, 2.2) && this.G[k] > .5; };
     const hutan = this.hutan(r, add);
     // pohon sakura di sepanjang kali kampung dan jalan kuil

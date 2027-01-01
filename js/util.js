@@ -36,7 +36,17 @@ export function fbm(x, y, o = 4) { let s = 0, a = .5, n = 0; for (let i = 0; i <
 
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _n3 = new THREE.Matrix3();
 const cache = new Map();
-const geo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+const geo = (k, f) => { if (!cache.has(k)) { const g = f(); cache.set(k, g); if (k[0] !== 't') g.padat = 1; } return cache.get(k); };
+
+// Catatan benda padat: selama PADAT.L diisi daftar, tiap kotak, tabung, dan bola yang dibikin GB ikut dicatat
+// letak dan ukurannya. Nanti World.pasangPadat mengubahnya jadi penghalang, jadi benda baru otomatis nggak bisa ditembus.
+export const PADAT = { L: null, g: null, x: 0, y: 0, z: 0 };
+// g: grup yang cuma kadang muncul (tenda acara). x, y, z: letak grupnya
+export function catat(L, f, g = null, x = 0, y = 0, z = 0) { const o = { ...PADAT }; Object.assign(PADAT, { L, g, x, y, z }); try { return f(); } finally { Object.assign(PADAT, o); } }
+function rekam(geom, M, mat) {
+  if (!geom.boundingBox) geom.computeBoundingBox(); const b = geom.boundingBox, e = M.elements, h = [(b.max.x - b.min.x) / 2, (b.max.y - b.min.y) / 2, (b.max.z - b.min.z) / 2], A = [0, 1, 2].map(k => [e[k * 4] * h[k], e[k * 4 + 1] * h[k], e[k * 4 + 2] * h[k]]), c = _v.set((b.max.x + b.min.x) / 2, (b.max.y + b.min.y) / 2, (b.max.z + b.min.z) / 2).applyMatrix4(M);
+  PADAT.L.push({ x: c.x + PADAT.x, y: c.y + PADAT.y, z: c.z + PADAT.z, A, mat, g: PADAT.g });
+}
 
 // kotak bersudut tumpul: tiap pojok jadi 3 titik, normalnya menyebar jadi tepinya kelihatan membulat
 function softBox(w, h, d, r) {
@@ -46,7 +56,7 @@ function softBox(w, h, d, r) {
   const at = (a, s, b, u, c, v) => { const q = [0, 0, 0]; q[a] = s; q[b] = u; q[c] = v; return q; };
   for (let a = 0; a < 3; a++) for (const s of [-1, 1]) { const b = (a + 1) % 3, c = (a + 2) % 3; quad(V(a, ...at(a, s, b, -1, c, -1)), V(a, ...at(a, s, b, 1, c, -1)), V(a, ...at(a, s, b, -1, c, 1)), V(a, ...at(a, s, b, 1, c, 1))); for (const u of [-1, 1]) quad(V(a, ...at(a, s, b, u, c, -1)), V(b, ...at(a, s, b, u, c, -1)), V(a, ...at(a, s, b, u, c, 1)), V(b, ...at(a, s, b, u, c, 1))); }
   for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) tri(V(0, x, y, z), V(1, x, y, z), V(2, x, y, z));
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(ix); return g;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(ix); g.padat = 1; return g;
 }
 
 // bola dari segitiga: titik yang sama persis dipakai bareng (240 titik jadi 42), bentuknya nggak berubah
@@ -69,7 +79,7 @@ export class GB {
   // mat: 0 polos, 1 kayu, 2 batu, 3 kain, 4 genteng, 5 tembok
   add(g, color, m, o = {}) {
     const off = this.p.length / 3, P0 = g.attributes.position, N = g.attributes.normal, ix = g.index;
-    const M = _m.multiplyMatrices(this.base, m); _n3.getNormalMatrix(M); _c.set(color);
+    const M = _m.multiplyMatrices(this.base, m); if (PADAT.L && g.padat) rekam(g, M, o.mat ?? this.mat); _n3.getNormalMatrix(M); _c.set(color);
     const m0 = o.mat ?? this.mat, mat = this.yf && !this.skin && ARAH[m0] ? m0 + this.yf : m0, ao = o.ao ?? 0;
     let lo = 0, hi = 1; if (ao) { g.computeBoundingBox(); lo = g.boundingBox.min.y; hi = g.boundingBox.max.y; }
     for (let i = 0; i < P0.count; i++) {

@@ -1,7 +1,7 @@
 // Agenda mingguan: acara tiap hari, pameran ikan akhir minggu, mading, dan koran.
 import * as THREE from 'three';
 import { FISH, FI, BASE, SEASONS, SEASON_DAYS, FEST, NPC, NI, RECIPES, STORY } from './data.js';
-import { GB, MAT, U, TAU, rng, clamp, dist2, esc, rp, kg } from './util.js';
+import { catat, GB, MAT, U, TAU, rng, clamp, dist2, esc, rp, kg } from './util.js';
 import { G, hariIni, season, sday, fest, weather, ramalan, market, hour, money, pay, xp, energy, friend, sellPrice, ev } from './core.js';
 import { fishMesh, trophy } from './models.js';
 import { ic, fishSVG } from './ui.js';
@@ -33,7 +33,7 @@ export class Agenda {
     this.scene = scene; this.w = w; this.T = T; this.g = {}; this.sampah = []; this.apung = []; const r = rng(808);
     for (const a of ACARA) {
       if (a.sendiri) continue;
-      const p = a.pos || T.pts[a.at], q = a.pos || cari(T, p[0], p[1], 11, 6, 0, 34) || cari(T, p[0], p[1], 7, 4, 0, 40); if (!q) continue; const [x, z] = q, y = w.hAt(x, z); a.x = x; a.z = z; w.occ.push([x, z, 6, 4]); T.pts['ac_' + a.id] = [x, z + 3]; const g = new GB(), l = new GB(), G0 = this.g[a.id] = new THREE.Group(); this.bangun(a, g, l, r); G0.position.set(x, y, z); const m = new THREE.Mesh(g.build(), MAT.item); m.castShadow = m.receiveShadow = true; G0.add(m); if (!l.empty) G0.add(new THREE.Mesh(l.build(), new THREE.MeshBasicMaterial({ vertexColors: true }))); if (a.id.startsWith('pamer')) this.ikan(a, G0, r); G0.visible = false; scene.add(G0);
+      const p = a.pos || T.pts[a.at], q = a.pos || cari(T, p[0], p[1], 11, 6, 0, 34) || cari(T, p[0], p[1], 7, 4, 0, 40); if (!q) continue; const [x, z] = q, y = w.hAt(x, z); a.x = x; a.z = z; w.occ.push([x, z, 6, 4]); T.pts['ac_' + a.id] = [x, z + 3]; const g = new GB(), l = new GB(), G0 = this.g[a.id] = new THREE.Group(); catat(T.padat, () => this.bangun(a, g, l, r), G0, x, y, z); w.addAtap(x, z - .3, a.h.length > 1 ? 10 : 6.4, 3.5, 0, y + 2.6, y + 3.9, G0); G0.position.set(x, y, z); const m = new THREE.Mesh(g.build(), MAT.item); m.castShadow = m.receiveShadow = true; G0.add(m); if (!l.empty) G0.add(new THREE.Mesh(l.build(), new THREE.MeshBasicMaterial({ vertexColors: true }))); if (a.id.startsWith('pamer')) this.ikan(a, G0, r); G0.visible = false; scene.add(G0);
       T.act(x, z + 1.9, 2.6, a.n, 'acara:' + a.id); T.acts[T.acts.length - 1].on = () => buka(a);
       const on = () => buka(a), O = (dx, dz, ry, an, o = {}) => (T.orang ||= []).push([x + dx, z + dz, ry, an, { on, ...o }]); O(0, -.9, 0, 'work'); O(-2.6, 2.6, 2.6, 'talk'); O(-3.2, 1.7, .6, 'idle'); O(3, 2.7, -2.5, 'clap'); O(3.8, 1.6, -1.2, 'eat'); if (a.h.length > 1) { O(-5.4, 2.4, Math.PI, 'idle'); O(5.6, 2.8, Math.PI, 'clap'); O(1.4, 3.8, Math.PI, 'talk'); }
     }

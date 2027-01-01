@@ -1,5 +1,6 @@
 // Bikin dunia padat dan rame: rumah tambahan, kios, kebun, hiasan, lalu lintas, pengunjung, dan hewan liar.
 import * as THREE from 'three';
+import { Pemancing } from './pemancing.js';
 import { clamp, damp, dampAng, angDiff, dist2, rng, GB, MAT, U, TAU } from './util.js';
 import { ROADS, CITY, CITYX, CITYZ, CANAL, LAKE, COAST } from './world.js';
 import { mini, pill } from './vehicle.js';
@@ -45,7 +46,7 @@ export function rumah(T, x, z, ry, r, o = {}) { const w = o.w || 6.6 + r() * 1.8
 // kios jajanan dengan tenda garis-garis
 export const JUALAN = ['buah', 'takoyaki', 'bunga', 'eskrim', 'mainan', 'sate'];
 export function kios(T, x, z, ry, k, r, y = null) {
-  const c = { buah: '#5a9e52', takoyaki: '#e0391f', bunga: '#ff7f9f', eskrim: '#4ab8d8', mainan: '#ffb52e', sate: '#c8653a' }[k], W = T.w; T.det(x, z, ry, g => {
+  const c = { buah: '#5a9e52', takoyaki: '#e0391f', bunga: '#ff7f9f', eskrim: '#4ab8d8', mainan: '#ffb52e', sate: '#c8653a' }[k], W = T.w, yA = y ?? W.hAt(x, z); W.addAtap(x + Math.sin(ry) * .05, z + Math.cos(ry) * .05, 3.3, 2.7, ry, yA + 1.75, yA + 2.7); T.det(x, z, ry, g => {
     for (const a of [-1, 1]) for (const b of [-1, 1]) g.cyl(a * 1.35, 0, b * .85, .05, .045, 2.15 + (b < 0 ? .35 : 0), KRIM, { seg: 7 }); g.box(0, 0, .35, 2.7, .82, .85, '#d9a364', { mat: 1 }); g.box(0, .8, .38, 2.9, .09, 1.05, '#efc489', { mat: 1 }); g.box(0, .08, .8, 2.6, .6, .05, c, { mat: 3, ao: 0 });
     for (let i = 0; i < 8; i++) { const a = -1.6 + i * .4, q = i % 2 ? KRIM : c; g.box(a + .2, 2.36, -.02, .405, .06, 2.4, q, { mat: 3, rx: .17, r: 0 }); g.box(a + .2, 1.86, 1.16, .39, .3, .04, q, { mat: 3, r: .015 }); }
     if (k === 'buah') [['#e0391f', -1], ['#ffa52e', -.33], ['#8acb3f', .33], ['#ffd94a', 1]].forEach(([q, a]) => { kotakBuah(g, a, .89, .55, q, r); kotakBuah(g, a, .98, .12, q, r); });
@@ -123,7 +124,7 @@ export class Ramai {
     const main = ROADS[0].p.filter((_, i) => i % 2 === 0), lane = (p, s) => p.map((a, i) => { const b = p[Math.min(p.length - 1, i + 1)], c = p[Math.max(0, i - 1)], dx = b[0] - c[0], dz = b[1] - c[1], l = Math.hypot(dx, dz); return [a[0] + dz / l * s, a[1] - dx / l * s]; }), jalan = o => [...lane(main, o), [X[0] - 3, Z[1] - 3], ...lane([...main].reverse(), o)];
     const add = (route, k, v, at) => { const c = { route, v0: v, v: 0, i: Math.floor(at * route.length) % route.length, ry: 0, bl: 0 }; if (k === 'gowes') { const s = carMesh('sepeda'), ch = new Char(this.looks[this.cars.length % 12]); s.pas(ch); s.group.add(ch.group); ch.group.position.set(...s.seat); s.std.rotation.x = 1.45; ch.play('bike'); c.m = s.group; c.s = s; c.ch = ch; } else { c.m = new THREE.Mesh(this.geo[k], MAT.item); c.m.castShadow = c.m.receiveShadow = true; } const p = route[c.i]; c.m.position.set(p[0], w.ground(p[0], p[1], 1e9), p[1]); c.i = (c.i + 1) % route.length; const q = route[c.i]; c.ry = Math.atan2(q[0] - p[0], q[1] - p[1]); scene.add(c.m); this.cars.push(c); };
     R.forEach((q, i) => { add(q, i % 5, 7, 0); add(q, (i + 2) % 5, 6.4, .5); if (i < 3) add(q, (i + 3) % 5, 6.7, .25); }); const J = jalan(1.75), G = jalan(3); add(J, 4, 6.5, .1); add(J, 0, 7, .36); add(J, 3, 6.2, .62); add(J, 2, 7, .86); for (const a of [.05, .2, .33, .7, .82, .94]) add(G, 'gowes', 3.4 + a, a);
-    this.extras = []; this.orang(); this.hewan();
+    this.extras = []; this.orang(); this.hewan(); this.mancing = new Pemancing(scene, w, T);
   }
   // orang yang nongkrong, belanja, main, dan mancing
   orang() {
@@ -135,11 +136,8 @@ export class Ramai {
     for (const [x, z] of [[124, 118], [136, 106], [166, 106], [186, 118], [208, 106], [246, 34], [236, -8], [252, 20], [120, 262], [150, 259], [200, 260], [232, 258], [148, 40], [210, 52], [330, 118], [272, 104], [100, 184], [226, 184]]) duo(x, z);
     for (const [x, z, ry, anim, o] of T.orang || []) if (anim === 'duo') duo(x, z, .66); else add(x, z, ry, anim, o);
     for (const m of T.main || []) this.extras.push({ kid: 1, ...m, k: 12 + this.extras.length % 4, anim: 'walk', x: m.cx, z: m.cz });
-    // pemancing santai di kali, danau, laut, dan kanal
-    const tepi = (v, idx) => { const s = T.slots(v, 30); for (const i of idx) if (s[i]) this.extras.push({ x: s[i].x, z: s[i].z, ry: s[i].a, anim: 'fish', rod: ['kampung', 'sakura', 'bambu', 'take'][i % 4], k: (i * 5 + 3) % 12 }); };
-    tepi('kali', [1, 4, 5, 9, 14]); tepi('danau', [1, 2, 6, 10, 15]); tepi('pantai', [2, 6, 9, 13]); tepi('kanal', [1, 3, 8, 12]); tepi('dermaga', [2, 5, 6, 11, 14]); tepi('gunung', [2, 6, 9]);
   }
-  spawn(e) { const ch = new Char(e.koran ? this.lk : this.looks[e.k]); ch.play(e.anim); ch.group.rotation.y = e.ry || 0; const y = this.w.ground(e.x, e.z, 1e9) + (e.dy || 0); ch.group.position.set(e.x, y, e.z); this.scene.add(ch.group); ch.group.updateMatrixWorld(); e.ch = ch; if (e.rod) { e.an = new Angler(this.scene, this.w, ch, e.rod); e.an.st = 'wait'; e.an.yaw = e.ry; e.an.dist = 8 + (e.k % 5); } if (e.anim === 'sit') { ch.seat = -.4; } }
+  spawn(e) { if (e.cx === undefined && !e.pas && e.anim !== 'work' && e.anim !== 'sit') { const q = { x: e.x, y: this.w.ground(e.x, e.z, 1e9), z: e.z }; this.w.collide(q, .3); this.w.collide(q, .3); if (dist2(q.x, q.z, e.x, e.z) < 1.6) { e.x = q.x; e.z = q.z; } } e.pas = 1; const ch = new Char(e.koran ? this.lk : this.looks[e.k]); ch.play(e.anim); ch.group.rotation.y = e.ry || 0; const y = this.w.ground(e.x, e.z, 1e9) + (e.dy || 0); ch.group.position.set(e.x, y, e.z); this.scene.add(ch.group); ch.group.updateMatrixWorld(); e.ch = ch; if (e.rod) { e.an = new Angler(this.scene, this.w, ch, e.rod); e.an.st = 'wait'; e.an.yaw = e.ry; e.an.dist = 8 + (e.k % 5); } if (e.anim === 'sit') { ch.seat = -.4; } }
   drop(e) { this.scene.remove(e.ch.group); e.an?.dispose(); e.an = e.ch = null; }
   // ayam, bebek, camar, kupu-kupu, dan kucing kampung
   hewan() {
@@ -155,7 +153,7 @@ export class Ramai {
     this.pets = [['kucing', -386, 24], ['kucing', -446, -30], ['anjing', -470, 24.5], ['kucing', -318, 262], ['anjing', -128, 6], ['kucing', 176, 105], ['kucing', 214, 256]].map(([k, x, z]) => ({ k, x, z, tx: x, tz: z, hx: x, hz: z, t: 2 + r() * 5, ry: r() * TAU }));
   }
   update(dt, P, h, rain, q, stop, badai) {
-    const W = this.w, S = this.scene, tm = U.time.value, room = !!W.room, eye = Char.eye; if (this.on !== !room) { this.on = !room; for (const m of this.park || []) m.visible = this.on; for (const f of this.flok) f.m.visible = this.on; for (const c of this.cars) c.m.visible = this.on; if (room) for (const e of this.extras) if (e.ch) this.drop(e); } if (room) return;
+    const W = this.w, S = this.scene, tm = U.time.value, room = !!W.room, eye = Char.eye; if (this.on !== !room) { this.on = !room; for (const m of this.park || []) m.visible = this.on; for (const f of this.flok) f.m.visible = this.on; for (const c of this.cars) c.m.visible = this.on; if (room) { for (const e of this.extras) if (e.ch) this.drop(e); this.mancing.bersih(); } } if (room) return;
     // mobil parkir yang jauh nggak usah digambar
     if ((this.pk = (this.pk || 0) + 1) % 20 === 1) { const V = (W.viewDist || 700) * .9, M = this.M0 ||= new THREE.Matrix4(); for (const m of this.park || []) { let n = 0; for (const p of m.userData.L) if (dist2(p[0], p[2], eye.x, eye.z) < V) m.setMatrixAt(n++, M.makeRotationY(p[3]).setPosition(p[0], p[1], p[2])); m.count = n; m.instanceMatrix.needsUpdate = true; } }
     // lalu lintas: ikut jalur kiri, ngerem kalau ada orang atau mobil di depan
@@ -168,7 +166,8 @@ export class Ramai {
     }
     // pengunjung cuma ada kalau dekat, jadi nggak berat
     const R = [46, 58, 70, 90][q]; if ((this.et = (this.et || 0) - dt) < 0) { this.et = .4; const city = P.x > CITY.x0 - 30, buka = h > 6.5 && h < (city ? 23.5 : 21) && !this.lomba; let n = 0; const max = [10, 16, 24, 34][q]; for (const e of this.extras) e.d = dist2(e.x, e.z, P.x, P.z); for (const e of [...this.extras].sort((a, b) => a.d - b.d)) { const ok = (e.on ? e.on() : buka) && e.d < R + (e.ch ? 6 : 0) && n < max && !(badai && !e.on) && !(rain && (e.kid || e.anim === 'sit' || e.anim === 'talk')); if (ok) { n++; if (!e.ch) this.spawn(e); } else if (e.ch) this.drop(e); } }
-    for (const e of this.extras) { if (!e.ch) continue; const c = e.ch; if (e.cx === undefined && !e.an) { const r = e.hd ?? e.ry ?? 0; c.group.rotation.y = dampAng(c.group.rotation.y, r, 7, dt); } if (e.cx !== undefined) { e.a += dt * 3 / e.R; const x = e.cx + Math.cos(e.a) * e.R, z = e.cz + Math.sin(e.a) * e.R * .8; c.speed = 3; c.group.position.set(x, W.ground(x, z, 1e9), z); c.group.rotation.y = Math.atan2(-Math.sin(e.a) * e.R, Math.cos(e.a) * e.R * .8); } else { const dd = dist2(e.x, e.z, P.x, P.z); if (!e.an && dd < 4) c.lookY = damp(c.lookY, clamp(angDiff(c.group.rotation.y, Math.atan2(P.x - e.x, P.z - e.z)), -.8, .8), 4, dt); else c.lookY = damp(c.lookY, 0, 3, dt); if (dd < .5) { const a = Math.atan2(P.x - e.x, P.z - e.z); P.x = e.x + Math.sin(a) * .5; P.z = e.z + Math.cos(a) * .5; } } if (e.an) e.an.update(dt); c.update(dt); }
+    for (const e of this.extras) { if (!e.ch) continue; const c = e.ch; if (e.cx === undefined && !e.an) { const r = e.hd ?? e.ry ?? 0; c.group.rotation.y = dampAng(c.group.rotation.y, r, 7, dt); } if (e.cx !== undefined) { e.a += dt * 3 / e.R; const q = this.q0 ||= {}; q.x = e.cx + Math.cos(e.a) * e.R; q.z = e.cz + Math.sin(e.a) * e.R * .8; q.y = W.hAt(q.x, q.z); W.collide(q, .28); const { x, z } = q; c.speed = 3; c.group.position.set(x, W.ground(x, z, 1e9), z); c.group.rotation.y = Math.atan2(-Math.sin(e.a) * e.R, Math.cos(e.a) * e.R * .8); } else { const dd = dist2(e.x, e.z, P.x, P.z); if (!e.an && dd < 4) c.lookY = damp(c.lookY, clamp(angDiff(c.group.rotation.y, Math.atan2(P.x - e.x, P.z - e.z)), -.8, .8), 4, dt); else c.lookY = damp(c.lookY, 0, 3, dt); } if (e.an) e.an.update(dt); c.update(dt); }
+    this.mancing.update(dt, P, h, badai, q, this.lomba);
     // hewan
     const M = this.M ||= new THREE.Matrix4(), Q = this.Q ||= new THREE.Quaternion(), E = this.E ||= new THREE.Euler(), V = this.V ||= new THREE.Vector3(), Z = this.Z ||= new THREE.Vector3();
     for (const f of this.flok) { const far = f.kind === 'terbang' ? 190 : f.kind === 'kupu' ? 45 : 75, d = dist2(f.c[0], f.c[1], P.x, P.z), v = d < far + f.R && !(f.kind === 'kupu' && (h < 6 || h > 18 || rain || W.season === 4)); f.m.visible = v; if (!v) continue; f.a.forEach((a, i) => {

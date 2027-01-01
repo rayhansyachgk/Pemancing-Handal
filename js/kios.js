@@ -1,7 +1,7 @@
 // Kios tambahan di acara mingguan: jajanan, umpan, pembeli ikan, undian, dan permainan. Tiap acara punya deretannya sendiri.
 import * as THREE from 'three';
 import { FI, BASE, CROPS, HAB, RAR } from './data.js';
-import { GB, MAT, dist2, esc, rp, kg } from './util.js';
+import { catat, GB, MAT, dist2, esc, rp, kg } from './util.js';
 import { G, money, pay, xp, energy, hour, sellPrice, market, ev } from './core.js';
 import { ACARA, buka } from './agenda.js';
 import { cari } from './daerah.js';
@@ -50,7 +50,7 @@ export class Kios {
       const D = DERET[a.id]; if (!D || a.x === undefined) continue; const g = new GB(), l = new GB(), G0 = this.g[a.id] = new THREE.Group(), lebar = a.h.length > 1 ? 2 : 0; let s = 0; G0.visible = false; G0.position.set(a.x, 0, a.z);
       for (const d of D) {
         let p = null, bal = 0; if (a.id === 'pameran') { const q = TAMAN[s++]; if (!q) continue; p = [a.x + q[0], a.z + q[1]]; bal = q[2]; } while (!p && s < LETAK.length) { const [dx, dz, b] = LETAK[s++]; p = cari(T, a.x + dx + Math.sign(dx) * lebar * !b, a.z + dz, 4, 4.6, 0, 1); bal = b; } if (!p) { p = cari(T, a.x, a.z + 5, 3.8, 4.2, 0, 46); bal = 0; } if (!p) continue;
-        const [x, z] = p, ry = bal ? Math.PI : 0, f = bal ? -1 : 1, y = w.hAt(x, z), on = () => buka(a); w.occ.push([x, z, 2.2, 2.4]); g.at(x - a.x, y, z - a.z, ry); l.at(x - a.x, y, z - a.z, ry); this.bangun(d, g, l);
+        const [x, z] = p, ry = bal ? Math.PI : 0, f = bal ? -1 : 1, y = w.hAt(x, z), on = () => buka(a); w.occ.push([x, z, 2.2, 2.4]); g.at(x - a.x, y, z - a.z, ry); l.at(x - a.x, y, z - a.z, ry); catat(T.padat, () => this.bangun(d, g, l), G0, a.x, 0, a.z); w.addAtap(x, z, 3.9, 2.8, ry, y + 2.2, y + 3.2, G0);
         const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, .62), new THREE.MeshBasicMaterial({ map: papan(d[2], d[3]) })); m.position.set(x - a.x, y + 3.2, z - a.z + f * 1.02); m.rotation.y = ry; G0.add(m);
         const i = this.L.push({ a, d, x, z }) - 1; T.act(x, z + f * 2.2, 1.9, `${AKSI[d[0]]}: ${d[2][0] + d[2].slice(1).toLowerCase()}`, 'ks:' + i); T.acts[T.acts.length - 1].on = on;
         const O = (u, v, r, an, o = {}) => (T.orang ||= []).push([x + u, z + f * v, r, an, { on, ...o }]); O(0, -.35, ry, 'work'); O(-1.2, 2.5, ry + Math.PI, d[0] === 'makan' ? 'eat' : 'idle', i % 3 === 1 ? { kid: 1 } : {}); if (i % 2) O(1.35, 2.6, ry + Math.PI + .5, 'talk');
