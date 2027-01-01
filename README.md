@@ -70,6 +70,8 @@ Kuncinya nggak ada di repo ini. Harus kunci yang sama terus: kalau beda, HP nola
 - `js/world.js` tanah, sungai, danau, laut, langit, cuaca, tanaman
 - `js/town.js` bangunan kampung dan kota, dermaga, titik interaksi
 - `js/ramai.js` rumah tambahan, kios, lalu lintas, pengunjung, dan hewan
+- `js/pemancing.js` pemancing lain yang datang, mancing, lalu pulang, di darat dan naik perahu
+- Benda yang dibangun lewat `GB` otomatis padat (`catat` dan `PADAT` di `js/util.js`, `pasangPadat` di `js/world.js`). Yang boleh diinjak, misalnya bunga, dibungkus `catat(null, ...)`
 - `js/peta.js` peta penuh, pencari rute, dan panah penunjuk jalan
 - `js/umur.js` tahap umur dan bentuk badan pemain per level (anak 1, remaja 8, dewasa 20, tua 50)
 - `js/char.js` karakter dan animasi

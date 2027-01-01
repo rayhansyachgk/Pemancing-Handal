@@ -1,7 +1,7 @@
 // Bangunan, properti jalan, dermaga, titik interaksi, dan lokasi lomba.
 import { bangunKebun } from './kebun.js';
 import * as THREE from 'three';
-import { GB, MAT, U, rng, clamp, lerp, TAU, dist2 } from './util.js';
+import { catat, GB, MAT, U, rng, clamp, lerp, TAU, dist2 } from './util.js';
 import { padatin, padatinKota, meja, payung } from './ramai.js';
 import { daerah, museumKota, hidupkanKota, isiSela } from './daerah.js';
 import { TIPE, bioskop, pustaka, arkade, maskot, atasToko, kepiting } from './gedung.js';
@@ -9,11 +9,11 @@ import { GBJendela, bahanJendela } from './jendela.js';
 import { LAKE, GUNUNG, CITY, CANAL, COAST } from './world.js';
 
 export class Town {
-  constructor(world, scene) { this.w = world; this.scene = scene; this.cells = new Map(); this.win = new Map(); this.glow = new Map(); this.acts = []; this.pts = {}; this.signs = []; this.staff = {}; this.fame = {}; this.audit = new URLSearchParams(globalThis.location?.search || "").has("audit"); this.anim = []; }
+  constructor(world, scene) { this.w = world; this.scene = scene; this.cells = new Map(); this.win = new Map(); this.glow = new Map(); this.acts = []; this.padat = []; this.pts = {}; this.signs = []; this.staff = {}; this.fame = {}; this.audit = new URLSearchParams(globalThis.location?.search || "").has("audit"); this.anim = []; }
   cell(map, x, z) { const k = Math.floor(x / 130) + ',' + Math.floor(z / 130); if (!map.has(k)) map.set(k, map === this.win ? new GBJendela() : new GB()); return map.get(k); }
   s(x, z) { return this.cell(this.cells, x, z); } wn(x, z) { return this.cell(this.win, x, z); } gl(x, z) { return this.cell(this.glow, x, z); }
   // jalankan f(g, win, glow) dengan koordinat lokal
-  put(x, z, ry, f, y = null) { const yy = y ?? this.w.hAt(x, z), g = this.s(x, z), a = this.wn(x, z), b = this.gl(x, z); g.at(x, yy, z, ry); a.at(x, yy, z, ry); b.at(x, yy, z, ry); f(g, a, b, yy); return yy; }
+  put(x, z, ry, f, y = null) { const yy = y ?? this.w.hAt(x, z), g = this.s(x, z), a = this.wn(x, z), b = this.gl(x, z); g.at(x, yy, z, ry); a.at(x, yy, z, ry); b.at(x, yy, z, ry); catat(this.padat, () => f(g, a, b, yy)); return yy; }
   loc(x, z, ry, lx, lz) { return [x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry)]; }
   act(x, z, r, label, fn, o = {}) { const a = { x, z, r, label, fn, ...o }; this.acts.push(a); return a; }
   sign(x, y, z, ry, w, h, text, bg = '#1f4f8a', fg = '#ffffff', sub = '', o = {}) { this.signs.push({ x, y, z, ry, w, h, text, bg, fg, sub, ...o }); }
@@ -160,7 +160,7 @@ export class Town {
   uap(x, y, z, R) { (this.uapL ||= []).push([x, y, z, R]); }
   makeUap() { const L = this.uapL || [], K = 7, n = Math.min(L.length, 6) * K; if (!n) return; const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .16, depthWrite: false }), n); m.frustumCulled = false; m.renderOrder = 7; this.scene.add(m); const M = new THREE.Matrix4(); this.anim.push((dt, t) => { const e = this.eye; if (!e) return; const D = L.filter(q => dist2(q[0], q[2], e.x, e.z) < 90).slice(0, 6); m.visible = D.length > 0; m.count = D.length * K; let i = 0; for (const q of D) for (let k = 0; k < K; k++) { const u = (t * .16 + k / K + q[0] * .13) % 1, a = k * 2.4 + q[2], s = (.35 + u * .9) * Math.sin(u * Math.PI) * Math.min(1, .4 + q[3] * .3); M.makeScale(s, s, s).setPosition(q[0] + Math.cos(a) * q[3] * .7 + Math.sin(t * .5 + k) * .3 * u, q[1] + u * 3.4, q[2] + Math.sin(a) * q[3] * .7); m.setMatrixAt(i++, M); } m.instanceMatrix.needsUpdate = true; }); }
   // hiasan kecil: disimpan per petak kecil dan cuma digambar kalau dekat
-  det(x, z, ry, f, y = null) { if (this.irit) return f(new GB().at(x, y ?? this.w.hAt(x, z), z, ry)); const k = Math.floor(x / 42) + ',' + Math.floor(z / 42); this.dets ||= new Map(); if (!this.dets.has(k)) this.dets.set(k, new GB()); const g = this.dets.get(k); g.at(x, y ?? this.w.hAt(x, z), z, ry); f(g); }
+  det(x, z, ry, f, y = null) { if (this.irit) return f(new GB().at(x, y ?? this.w.hAt(x, z), z, ry)); const k = Math.floor(x / 42) + ',' + Math.floor(z / 42); this.dets ||= new Map(); if (!this.dets.has(k)) this.dets.set(k, new GB()); const g = this.dets.get(k); g.at(x, y ?? this.w.hAt(x, z), z, ry); catat(this.padat, () => f(g)); }
   cull(e, R) { this.eye = e; if ((this.cn = (this.cn || 0) + 1) % 12 !== 1) return; for (const d of this.detM) { const j = Math.hypot(d.x - e.x, d.z - e.z); if (d.m.visible = j < R) d.ada = 1; else if (d.ada && j > R + 70) { d.ada = 0; d.m.geometry.dispose(); } /* yang udah jauh ditinggal dikeluarin dari memori kartu grafis */ } const V = this.w.viewDist || 1e4; for (const m of this.cellM) { const b = m.geometry.boundingSphere || (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere); m.visible = Math.hypot(b.center.x - e.x, b.center.z - e.z) - b.radius < V; } }
 
   // === KOTA ===
